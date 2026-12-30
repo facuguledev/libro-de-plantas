@@ -221,3 +221,22 @@ dialog[open]::backdrop{animation:aparecer .35s}
 @keyframes subir{from{transform:translateY(100%)}}
 @keyframes aparecer{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){dialog{transition:none}dialog[open],dialog[open]::backdrop,.pegando{animation:none}}
+/* cada pagina de figuritas entra completa en la pantalla */
+.hoja.figuritas{height:100%;min-height:430px;gap:clamp(8px,1.6dvh,16px);padding-bottom:var(--sab)}
+.figuritas .banda.baja{padding:clamp(6px,1.3dvh,12px) 16px}
+.figuritas .grilla{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr));gap:clamp(6px,1.3dvh,14px) 10px}
+.figuritas .grilla li{display:flex;flex-direction:column;min-height:0}
+.figuritas .marco{flex:1;min-height:0;aspect-ratio:auto}
+.figuritas .grilla b{flex:none;margin-top:4px;height:2.24em}
+.figuritas .hueco{min-height:0;overflow:hidden}
+.figuritas .hueco .sil{width:min(46px,6dvh);height:min(46px,6dvh)}
+.figuritas .banda.baja p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.figuritas .pie{padding-top:0;margin-top:0}
+/* en el resto de los libros, los botones de pagina quedan siempre a la vista */
+.hoja:not(.figuritas)>.pie{position:sticky;bottom:0;z-index:3;margin:auto -20px calc(-24px - var(--sab));padding:4px 20px var(--sab);background:var(--papel)}
+/* fotos de referencia de la enciclopedia */
+.refe{margin:-16px -20px 0}
+.refe img{display:block;width:100%;height:min(46dvh,340px);object-fit:cover;background:var(--linea)}
+.refe figcaption{padding:6px 20px 0;font-size:.9rem;line-height:1.25;color:var(--gris);overflow-wrap:anywhere}
+.enci .fila{grid-template-columns:52px 1fr 64px}
+.enci .fila img{width:64px;height:64px}

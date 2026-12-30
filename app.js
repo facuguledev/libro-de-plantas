@@ -266,7 +266,7 @@ const est={q:'',cap:'',solo:'',y:0};
 const SOLO={nativas:['Nativas',p=>p.ori==='N'],peligro:['Venenosas',p=>p.pel===2],mias:['Ya registradas',p=>mias(p.id).length]};
 function verEnci(){
   $('#donde').textContent=`${PLANTAS.length} especies`;const lista=h('div'),grupos=h('div',{class:'grupos',role:'group','aria-label':'Grupos'}),fil=h('div',{class:'filtros',role:'group','aria-label':'Filtros'}),cuenta=h('p',{class:'cuenta',role:'status'});
-  const fila=p=>{const m=mias(p.id);return h('button',{class:'fila',onclick:()=>{est.y=vista.scrollTop;ir('ficha/'+p.id)}},h('span',{class:'numero c-'+p.cap},nro(p.n)),h('span',{},h('b',{},p.nom),h('small',{},h('i',{lang:'la'},p.cien),` · ${p.fam}`),porOtro(p,est.q)&&h('small',{class:'otro'},`También se llama ${porOtro(p,est.q)}`)),m.length?h('img',{src:urlDe(m[0]),alt:'Registrada'}):null)};
+  const fila=p=>{const m=mias(p.id);return h('button',{class:'fila',onclick:()=>{est.y=vista.scrollTop;ir('ficha/'+p.id)}},h('span',{class:'numero c-'+p.cap},nro(p.n)),h('span',{},h('b',{},p.nom),h('small',{},h('i',{lang:'la'},p.cien),` · ${p.fam}`),porOtro(p,est.q)&&h('small',{class:'otro'},`También se llama ${porOtro(p,est.q)}`),m.length>0&&h('small',{class:'otro'},'Está en tu álbum')),h('img',{src:fotoDe(p),alt:'',loading:'lazy',decoding:'async'}))};
   const pintarLista=()=>{
     const base=PLANTAS.filter(p=>(!est.cap||p.cap===est.cap)&&(!est.solo||SOLO[est.solo][1](p))),r=buscarPlantas(est.q,base);
     const chip=(t,on,fn)=>h('button',{'aria-pressed':String(on),onclick:()=>{fn();pintarLista()}},t);
@@ -295,11 +295,13 @@ function subrayar(t,usados){
     r.push(t.slice(i,m.index),h('button',{class:'termino',onclick:e=>{const d=[...e.target.closest('.ficha').querySelectorAll('.glos dt')].find(x=>x.dataset.t===g.t);d.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});d.classList.add('visto');setTimeout(()=>d.classList.remove('visto'),2500)}},t.slice(m.index,f)));i=f}
   return[...r,t.slice(i)];
 }
+const fotoDe=p=>`fotos/${p.id}.webp`;
 const ORI={N:'Nativa de Buenos Aires',A:'Nativa de otra región argentina',E:'Exótica'};
 function ficha(p){
   const m=mias(p.id),usados=new Set(),marcar=t=>subrayar(t,usados),sec=(t,x)=>h('section',{},h('h3',{},t),h('p',{},marcar(x)));
   return h('article',{class:'hoja ficha'},
     banda(p.cap,`N.º ${nro(p.n)}`,p.nom,p.cien,h('p',{},`También se llama: ${p.otros}.`)),
+    h('figure',{class:'refe'},h('img',{src:fotoDe(p),alt:`Foto de ${p.nom}`,decoding:'async'}),h('figcaption',{},`Foto: ${p.foto}`)),
     !!m.length&&h('button',{class:'fila',onclick:()=>ir('album/'+m[0].id)},h('span',{class:'numero c-'+p.cap},nroH(m[0])),h('span',{},h('b',{},'Está en tu álbum'),h('small',{},m[0].nota||fecha(m[0].fecha))),h('img',{src:urlDe(m[0]),alt:`Tu foto de ${p.nom}`})),
     p.pel===2&&ojo(p,marcar),
     h('dl',{class:'tabla'},[['Familia',p.fam],['Origen',`${ORI[p.ori]} (${p.de})`],['Altura',p.alto],['Floración',p.epoca],['Dónde buscarla',p.lugar]].flatMap(([a,v])=>[h('dt',{},a),h('dd',{},marcar(v))])),
@@ -407,15 +409,15 @@ function adultos(){
     boton('Guardar una copia',exportar),boton('Recuperar una copia',()=>$('#copia').click(),'claro'),
     h('h3',{},'Sobre el identificador'),h('p',{},`${PRECISION} No sirve para decidir si una planta es comestible, medicinal o segura.`),
     h('p',{},'Ante contacto o ingesta de una planta peligrosa, en Argentina: emergencias 107 o Centro Nacional de Intoxicaciones 0800-333-0160.'),
-    h('h3',{},'Créditos'),h('p',{class:'chico'},'Identificador: MobileNetV4-Hybrid-M de Pl@ntNet (Apache 2.0), con una capa final entrenada para este cuaderno con fotos Creative Commons de la comunidad de iNaturalist. Tipografías: National Park, Alegreya, Alegreya Sans y Playwrite Argentina (OFL).'));
+    h('h3',{},'Créditos'),h('p',{class:'chico'},'Identificador: MobileNetV4-Hybrid-M de Pl@ntNet (Apache 2.0), con una capa final entrenada para este cuaderno con fotos Creative Commons de la comunidad de iNaturalist. Las fotos de la enciclopedia también son de esa comunidad; cada ficha nombra a su autor y su licencia. Tipografías: National Park, Alegreya, Alegreya Sans y Playwrite Argentina (OFL).'));
 }
 async function sinInternet(){
   if(!('serviceWorker'in navigator)||!isSecureContext)return;
   try{
     const tenia=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tenia&&!hoja.open&&!location.hash)location.reload()});
     await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
-    const {pesados,cache}=await(await fetch('archivos.json')).json(),c=await caches.open(cache);bajada.total=pesados.length;
-    const cola=[...pesados];await Promise.all([1,2,3].map(async()=>{let u;while((u=cola.shift())){if(!await c.match(u)){const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error(u);await c.put(u,r)}bajada.hecho++;const t=$('#bajada');if(t)t.textContent=textoBajada()}}));
+    const {pesados,cache,fotos:ref,cacheFotos}=await(await fetch('archivos.json')).json(),c=await caches.open(cache),cf=await caches.open(cacheFotos);bajada.total=pesados.length+ref.length;
+    const cola=[...pesados.map(u=>[u,c]),...ref.map(u=>[u,cf])];await Promise.all([1,2,3,4].map(async()=>{let x;while((x=cola.shift())){const[u,c]=x;if(!await c.match(u)){const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error(u);await c.put(u,r)}bajada.hecho++;const t=$('#bajada');if(t)t.textContent=textoBajada()}}));
   }catch(e){console.warn(e);bajada.error=true}
 }
 
