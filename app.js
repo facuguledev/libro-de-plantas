@@ -41,8 +41,8 @@ const INSIGNIAS=[
   ['Copas altas','arbol','arbol',8,'8 árboles',()=>especies(p=>p.cap==='arbol')],
   ['Orilla','agua','agua',3,'3 acuáticas, pastos o helechos',()=>especies(p=>p.cap==='agua')],
   ['Flora nativa','trepadora','arbol',10,'10 nativas de Buenos Aires',()=>especies(p=>p.ori==='N')],
-  ['Etiqueta completa','arbusto','trepadora',5,'5 hallazgos con lugar, ambiente y observaciones',()=>fotos.filter(f=>f.nota&&f.amb&&f.obs).length],
-  ['Cinco ambientes','arbol','agua',5,'Explorar 5 ambientes distintos',()=>new Set(fotos.map(f=>f.amb).filter(Boolean)).size]];
+  ['Etiqueta completa','arbusto','trepadora',5,'5 hojas de herbario completas',()=>fotos.filter(f=>f.nota&&f.amb&&f.obs).length],
+  ['Cinco ambientes','arbol','agua',5,'5 ambientes distintos',()=>new Set(fotos.map(f=>f.amb).filter(Boolean)).size]];
 const ganadas=()=>INSIGNIAS.filter(i=>i[5]()>=i[3]).map(i=>i[0]);
 /** Fecha como en las etiquetas de herbario: 30 DIC 2026 */
 const fechaH=t=>{const d=new Date(t);return `${d.getDate()} ${'ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ')[d.getMonth()]} ${d.getFullYear()}`};
@@ -76,8 +76,8 @@ function verPortada(){
     h('button',{class:'enlace',onclick:adultos},'Copias de seguridad y ayuda')));
 }
 function verInsignias(){
-  $('#donde').textContent=`${ganadas().length} de ${INSIGNIAS.length}`;
-  vista.replaceChildren(h('div',{class:'enci'},h('h1',{},'Insignias'),
+  $('#donde').textContent=`Insignias: ${ganadas().length} de ${INSIGNIAS.length}`;
+  vista.replaceChildren(h('div',{class:'enci medallero'},h('h1',{},'Insignias'),
     h('ul',{class:'insignias'},INSIGNIAS.map(([t,c,d,meta,que,va])=>{const v=Math.min(meta,va()),ok=v>=meta;return h('li',{class:ok?'ok c-'+c:''},h('span',{class:'parche'},sil(d)),h('b',{},t),h('small',{},que),h('small',{class:'va'},ok?'Obtenida':`${v} de ${meta}`))}))));
 }
 
@@ -174,7 +174,7 @@ function tapaAlbum(){
     h('h2',{},'Álbum de plantas'),h('p',{},'Flora de la Argentina'),h('p',{class:'chapa'},n||`${PLANTAS.length} figuritas`));
 }
 function indice(){
-  const n=encontradas(),sin=fotos.filter(f=>!POR[f.planta]).length,vistos=new Set(),ult=fotos.filter(f=>POR[f.planta]&&!vistos.has(f.planta)&&vistos.add(f.planta)).slice(0,8);
+  const n=encontradas(),sin=fotos.filter(f=>!POR[f.planta]).length,vistos=new Set(),ult=fotos.filter(f=>POR[f.planta]&&!vistos.has(f.planta)&&vistos.add(f.planta)).slice(0,4);
   const fila=(c,t,s,v,m)=>h('button',{class:'capitulo c-'+c,onclick:()=>hojearHasta(INICIO[c])},c==='nada'?dib('enci'):sil(c),h('span',{},h('b',{},t),h('small',{},s),m&&h('span',{class:'barra'},h('span',{style:`width:${v?Math.max(3,100*v/m):0}%`}))),h('span',{class:'pagina'},INICIO[c]));
   return h('div',{class:'hoja indice'},h('div',{class:'titulo'},h('h2',{},'Índice'),h('p',{},`${n} de ${PLANTAS.length} figuritas pegadas`)),
     h('nav',{class:'capitulos'},Object.entries(CAPS).map(([c,t])=>{const m=PLANTAS.filter(p=>p.cap===c).length,v=especies(p=>p.cap===c);return fila(c,t,`${v} de ${m}`,v,m)}),
@@ -199,7 +199,7 @@ function banda(c,num,t,cien,mas){return h('div',{class:'banda c-'+c},c!=='nada'&
 /** Avisa si se ganó una insignia nueva; devuelve true si avisó. */
 function premio(antes){const n=ganadas().filter(x=>!antes.includes(x));if(n.length)avisar(`Insignia obtenida: ${n.join(', ')}`);return n.length>0}
 /** El álbum solo muestra sus fotos; a la información se va por este enlace. */
-const aEnci=p=>h('button',{class:'enlace',onclick:()=>ir('ficha/'+p.id)},'Buscarla en la enciclopedia');
+const aEnci=(p,t='Buscarla en la enciclopedia')=>h('button',{class:'enlace',onclick:()=>ir('ficha/'+p.id)},t);
 const tituloH=()=>{const n=guardado.leer('nombre').trim();return n?`Herbario de ${n}`:'Mi herbario'};
 /** Hoja en blanco de una especie que todavía falta. */
 function hojaVacia(p){
@@ -212,20 +212,20 @@ function hojaVacia(p){
 /** La hoja de herbario: sube desde abajo al tocar la figurita. */
 function herbario(f){
   const p=POR[f.planta],estado=h('p',{class:'estado'}),pintarEstado=()=>{const x=[['nota','el lugar'],['amb','el ambiente'],['obs','las observaciones']].filter(([k])=>!f[k]).map(x=>x[1]);
-    estado.classList.toggle('lista',!x.length);estado.textContent=x.length?`Para completar esta hoja: ${x.join(', ').replace(/, ([^,]*)$/,' y $1')}.`:'Hoja de herbario completa.'};
+    estado.classList.toggle('lista',!x.length);estado.textContent=x.length?`Para completarla: ${x.join(', ').replace(/, ([^,]*)$/,' y $1')}.`:'Hoja de herbario completa.'};
   const guarda=k=>async e=>{if((f[k]||'')!==e.target.value){const a=ganadas();f[k]=e.target.value;pintarEstado();if(await guardarSeguro(f))premio(a)}};
   const area=h('textarea',{maxlength:600,rows:2,placeholder:'Altura, aroma, insectos que la visitan…',onchange:guarda('obs')});area.value=f.obs||'';
   const amb=h('select',{onchange:guarda('amb')},h('option',{value:''},'Elegir'),AMBIENTES.map(a=>h('option',{value:a,selected:f.amb===a},a))),otras=p?mias(p.id):[];
   pintarEstado();
   panel(p?p.nom:'Sin identificar',p&&h('p',{class:'cient',lang:'la'},p.cien),
-    h('div',{class:'foto'},h('img',{src:urlDe(f),alt:p?`Tu foto de ${p.nom}`:'Tu foto'})),
-    otras.length>1&&h('div',{class:'ultimas'},otras.map(o=>h('button',{'aria-label':'Foto del '+fecha(o.fecha),'aria-pressed':String(o===f),onclick:()=>herbario(o)},h('img',{src:urlDe(o),alt:''})))),
+    h('button',{class:'foto','aria-label':'Ver la foto entera','aria-expanded':'false',onclick:e=>{const b=e.currentTarget;b.setAttribute('aria-expanded',String(b.parentNode.classList.toggle('ampliada')))}},h('img',{src:urlDe(f),alt:p?`Tu foto de ${p.nom}`:'Tu foto'})),
+    otras.length>1&&h('div',{class:'ultimas tira'},otras.map(o=>h('button',{'aria-label':'Foto del '+fecha(o.fecha),'aria-pressed':String(o===f),onclick:()=>herbario(o)},h('img',{src:urlDe(o),alt:''})))),
     h('div',{class:'etiqueta'},h('h3',{},tituloH()),
       h('dl',{},[['N.º',nroH(f)],['Fecha',fechaH(f.fecha)],['Familia',p?p.fam:'Sin determinar']].map(([a,v])=>h('div',{},h('dt',{},a),h('dd',{},v)))),
       h('label',{class:'campo'},'Lugar',h('input',{value:f.nota||'',maxlength:60,autocomplete:'off',placeholder:'Dónde la encontraste',onchange:guarda('nota')})),
       h('label',{class:'campo'},'Ambiente',amb),h('label',{class:'campo'},'Observaciones',area),estado),
-    p?aEnci(p):boton('Volver a analizar',()=>analizar(f)),
-    h('div',{class:'dos'},h('button',{class:'enlace',onclick:()=>opciones(f)},p?'Corregir o borrar':'Identificar a mano o borrar'),h('button',{class:'enlace',onclick:()=>ir('guia')},'Cómo se completa')));
+    !p&&boton('Volver a analizar',()=>analizar(f)),
+    h('div',{class:'dos'},p&&aEnci(p,'Enciclopedia'),h('button',{class:'enlace',onclick:()=>opciones(f)},p?'Corregir o borrar':'Identificar a mano o borrar'),h('button',{class:'enlace',onclick:()=>ir('guia')},'Ayuda')));
   alCerrar=refrescar;
 }
 
@@ -242,13 +242,13 @@ function verGuia(){
       L([['La flor o el fruto','Si tiene, es lo que mejor la distingue.'],['Las hojas','Que se vean la forma y el borde.'],['Una sola planta','De cerca, con buena luz y sin que se mueva el teléfono.']])),
     pag('trepadora',3,'La identificación',P('La app compara tu foto con 450 especies y te propone un nombre, con un porcentaje de certeza.'),
       L([['Comparala','Mirá si las hojas, la flor y el fruto coinciden con la descripción.'],['¿No coincide?','Elegí otra de las opciones.'],['¿Ninguna?','Guardala sin identificar. En los herbarios de verdad también hay plantas que esperan años hasta tener nombre.']])),
-    pag('arbusto',4,'La etiqueta',P('El número, la fecha y la familia se completan solos. Lo demás lo sabés vos, porque estuviste ahí.'),
+    pag('arbusto',4,'La etiqueta',P('El número, la fecha y la familia se completan solos. Lo demás lo sabés vos.'),
       h('div',{class:'etiqueta'},h('h3',{},'Ejemplo'),h('dl',{},[['N.º','07'],['Fecha','12 OCT 2026'],['Familia','Bignoniáceas']].map(([a,v])=>h('div',{},h('dt',{},a),h('dd',{},v)))),
-        [['Lugar','Plaza del barrio, junto a la fuente'],['Ambiente','Vereda o plaza'],['Observaciones','Unos 8 m de alto. Tiene flores pero casi ninguna hoja. Conté 4 abejorros.']].map(([a,v])=>h('p',{},h('b',{},a),h('span',{class:'mano'},v)))),
+        [['Lugar','Plaza del barrio, junto a la fuente'],['Ambiente','Vereda o plaza'],['Observaciones','Unos 8 m de alto. Casi sin hojas. Conté 4 abejorros.']].map(([a,v])=>h('p',{},h('b',{},a),h('span',{class:'mano'},v)))),
       P('En las observaciones va lo que la foto no muestra: la altura, el aroma, los insectos.')),
-    pag('flor',5,'El álbum',P('Cada especie tiene un recuadro reservado en tu álbum. Al registrarla, tu foto se pega ahí como una figurita.'),
+    pag('flor',5,'El álbum',P('Cada especie tiene su recuadro. Al registrarla, tu foto se pega ahí como una figurita.'),
       h('ul',{class:'grilla muestra c-flor','aria-hidden':'true'},['Falta','Pegada','Completa'].map((t,i)=>h('li',{class:i?'pegada':''},h('div',{class:'marco'},h('span',{class:'hueco'},sil('flor')),i>0&&h('span',{class:'figu'+(i>1?' dorada':'')},sil('flor'))),h('b',{},t)))),
-      P('Cada recuadro tiene su hoja de herbario: está en blanco hasta que pegás la figurita. Después la tocás y completás la etiqueta. Cuando tiene lugar, ambiente y observaciones, su borde se vuelve dorado.'),
+      P('Tocá un recuadro para ver su hoja de herbario. Cuando la etiqueta tiene lugar, ambiente y observaciones, la figurita se vuelve dorada.'),
       h('button',{class:'boton si',onclick:pedirFoto},dib('camara'),'Registrar una planta'))
   ],0,()=>{$('#donde').textContent='El herbario'});
 }
@@ -326,7 +326,7 @@ function ficha(p){
 const hoja=$('#hoja');let alCerrar=null;
 function panel(titulo,...cont){
   hoja.setAttribute('aria-label',titulo);
-  hoja.replaceChildren(h('div',{class:'panel'},h('div',{class:'cab'},h('h2',{},titulo),h('button',{class:'cerrar','aria-label':'Cerrar',onclick:()=>hoja.close()},dib('x'))),...cont.flat().filter(Boolean)));
+  hoja.replaceChildren(h('div',{class:'panel'+(cont.flat().some(x=>x?.matches?.('.foto,.grande,.mirando'))?' justa':'')},h('div',{class:'cab'},h('h2',{},titulo),h('button',{class:'cerrar','aria-label':'Cerrar',onclick:()=>hoja.close()},dib('x'))),...cont.flat().filter(Boolean)));
   if(!hoja.open)hoja.showModal();hoja.scrollTop=0;
 }
 hoja.addEventListener('click',e=>{if(e.target===hoja)hoja.close()});
@@ -376,16 +376,17 @@ function resultado(f,r){
   const no=r.find(x=>x.id==='_no')?.p||0,otra=r.find(x=>x.id==='_otras')?.p||0;
   const cs=r.filter(x=>POR[x.id]),a=cs[0];
   const foto=h('img',{class:'grande',src:urlDe(f),alt:'Tu foto'});
-  const fin=[boton('Ninguna coincide: guardar sin identificar',()=>misterio(f),'claro'),h('p',{class:'chico'},'El identificador puede equivocarse.')];
+  const ninguna=()=>boton('Ninguna: guardar sin identificar',()=>misterio(f),'claro');
   const lista=l=>l.map(x=>{const p=POR[x.id];return h('button',{class:'cand',onclick:()=>pegar(f,p)},h('b',{},p.nom),h('span',{class:'porc'},pc(x.p)),h('span',{},`Hojas: ${p.hoja.toLowerCase()}. Flor: ${p.flor.toLowerCase()}.`))});
   if(no>.5){if(!enAlbum(f))alCerrar=null;return panel('No detecto una planta',foto,h('p',{},'Puede estar muy lejos o fuera de foco. Acercate a una hoja o a una flor.'),boton('Sacar otra foto',pedirFoto,'si','camara'),boton('Es una planta: ver opciones',()=>{alCerrar=()=>{if(!enAlbum(f))misterio(f)};resultado(f,cs)},'claro'))}
   if(a.p>=UMBRAL&&a.p>otra){
     const p=POR[a.id];
     return panel(p.nom,foto,h('p',{},h('i',{lang:'la'},p.cien),`, familia ${p.fam}. Certeza estimada: `,h('span',{class:'porc'},pc(a.p))),
-      h('h3',{},'Verificá antes de registrar'),h('dl',{class:'tabla'},[['Hojas',p.hoja],['Flor',p.flor],['Fruto',p.fruto]].flatMap(([t,v])=>[h('dt',{},t),h('dd',{},v)])),
-      boton('Coincide: agregar a mi álbum',()=>pegar(f,p),'si'),h('h3',{},'Otras posibilidades'),lista(cs.slice(1,4)),fin);
+      h('dl',{class:'tabla'},[['Hojas',p.hoja],['Flor',p.flor],['Fruto',p.fruto]].flatMap(([t,v])=>[h('dt',{},t),h('dd',{},v)])),
+      h('p',{class:'chico'},'Compará con tu foto: el identificador puede equivocarse.'),
+      boton('Coincide: agregar a mi álbum',()=>pegar(f,p),'si'),boton('No coincide: ver otras',()=>panel('Otras posibilidades',h('img',{class:'grande',src:urlDe(f),alt:'Tu foto'}),lista(cs.slice(1,4)),boton('Volver a la primera',()=>resultado(f,r),'claro'),ninguna()),'claro'));
   }
-  panel('Identificación dudosa',foto,h('p',{},otra>.4?'Es probable que esta especie no figure en la enciclopedia. Estas son las más parecidas:':'Compará tu muestra con estas descripciones y decidí cuál coincide.'),lista(cs.slice(0,4)),boton('Sacar otra foto, más de cerca',pedirFoto,'','camara'),fin);
+  panel('Identificación dudosa',foto,h('p',{},otra>.4?'Quizá no figure en la enciclopedia. Las más parecidas:':'Compará tu foto con estas descripciones.'),lista(cs.slice(0,4)),h('div',{class:'par'},boton('Otra foto',pedirFoto,'','camara'),boton('Ninguna coincide',()=>misterio(f),'claro')));
 }
 async function guardarSeguro(f){try{await guardarFoto(f);return true}catch(e){console.error(e);avisar('No hay espacio para guardar. Pedile ayuda a un adulto.');return false}}
 async function pegar(f,p){const g=ganadas();const nueva=!mias(p.id).length;f.planta=p.id;if(!await guardarSeguro(f))return;alCerrar=null;turno++;recien=f.id;hoja.close();ir('album/'+f.id);premio(g)||avisar(nueva?`Especie nueva. Llevás ${encontradas()}.`:'Hallazgo agregado')}
@@ -416,9 +417,12 @@ function adultos(){
   const instalada=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
   panel('Copias y ayuda',h('h3',{},'Uso sin internet'),h('p',{id:'bajada'},textoBajada()),
     !instalada&&h('p',{},'Para instalarlo: en Android, menú de Chrome → «Agregar a la pantalla principal». En iPhone, Safari → Compartir → «Agregar a inicio».'),
-    h('h3',{},'Copia del álbum'),h('p',{},'Las fotos y notas están solo en este teléfono: no se suben a ningún lado. Si se borra la app o se rompe el teléfono, se pierden.'),
+    h('h3',{},'Copia del álbum'),h('p',{},'Las fotos y notas están solo en este teléfono. Si se borra la app o se rompe el teléfono, se pierden.'),
     boton('Guardar una copia',exportar),boton('Recuperar una copia',()=>$('#copia').click(),'claro'),
-    h('h3',{},'Sobre el identificador'),h('p',{},`${PRECISION} No sirve para decidir si una planta es comestible, medicinal o segura.`),
+    h('button',{class:'enlace',onclick:creditos},'Sobre el identificador y créditos'));
+}
+function creditos(){
+  panel('Sobre la app',h('h3',{},'El identificador'),h('p',{},`${PRECISION} No sirve para decidir si una planta es comestible, medicinal o segura.`),
     h('p',{},'Ante contacto o ingesta de una planta peligrosa, en Argentina: emergencias 107 o Centro Nacional de Intoxicaciones 0800-333-0160.'),
     h('h3',{},'Créditos'),h('p',{class:'chico'},'Identificador: MobileNetV4-Hybrid-M de Pl@ntNet (Apache 2.0), con una capa final entrenada para este cuaderno con fotos Creative Commons de la comunidad de iNaturalist. Las fotos de la enciclopedia también son de esa comunidad; cada ficha nombra a su autor y su licencia. Tipografías: National Park, Alegreya, Alegreya Sans y Playwrite Argentina (OFL).'));
 }
