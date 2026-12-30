@@ -94,6 +94,8 @@ i,.cient{font-family:Italica,Georgia,serif;font-style:italic}
 .ojo svg{color:var(--corteza);margin-top:2px}
 .ojo.fuerte{background:var(--veneno);border-color:var(--veneno);color:#fff;font-weight:700}
 .ojo.fuerte svg{color:#fff}
+.termino{display:inline;padding:0;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.glos dt.visto{background:var(--polen)}
 .glos dt{font-weight:700}.glos dd{margin:0 0 8px}
 .glos{font-size:1.05rem;color:var(--gris)}.glos dt{color:var(--tinta)}
 /* enciclopedia */
@@ -118,7 +120,6 @@ i,.cient{font-family:Italica,Georgia,serif;font-style:italic}
 .parche .sil{width:54px;height:54px}
 .insignias .ok{color:var(--tinta)}
 .ok .parche{background:var(--g);color:var(--t);border:0;box-shadow:0 0 0 4px var(--g);outline:2px dashed var(--papel);outline-offset:-5px}
-.consigna ol{padding-left:22px;margin-top:6px}
 /* paneles */
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:600px;height:95dvh;max-height:95dvh;border-radius:14px 14px 0 0;background:var(--papel);color:var(--tinta);overflow:hidden auto;overscroll-behavior:contain}
 dialog::backdrop{background:#2e1d12cc}
