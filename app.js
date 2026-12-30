@@ -207,7 +207,7 @@ function hojaVacia(p){
     h('div',{class:'foto vacia'},h('div',{},sil(p.cap),h('p',{},'Acá va tu foto'))),
     h('div',{class:'etiqueta enblanco'},h('h3',{},tituloH()),h('dl',{},h('div',{},h('dt',{},'Familia'),h('dd',{},p.fam))),
       ['Fecha','Lugar','Ambiente','Observaciones'].map(t=>h('p',{},h('b',{},t)))),
-    boton('Registrar una planta',pedirFoto,'si','camara'),aEnci(p));
+    aEnci(p));
 }
 /** La hoja de herbario: sube desde abajo al tocar la figurita. */
 function herbario(f){
