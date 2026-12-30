@@ -1,4 +1,4 @@
-# Cuaderno de expedición
+# Explorador botánico
 
 Enciclopedia de 196 plantas de Buenos Aires y álbum para registrar las que uno encuentra, con sus propias fotos. Funciona en el celular, sin internet después de la primera carga, y las fotos nunca salen del teléfono.
 
@@ -6,5 +6,5 @@ El reconocimiento puede equivocarse: no sirve para decidir si una planta es come
 
 ## Créditos
 - Encoder: [MobileNetV4-Hybrid-M de Pl@ntNet](https://huggingface.co/PlantNet/mobilenetv4-hybrid-m-plantclef2024), Apache 2.0 (`LICENSE-encoder.txt`). Modificado: sin su última capa, pesos en media precisión y una capa final nueva.
-- Motor: ONNX Runtime Web (MIT). Tipografías: Alegreya, Alegreya Sans y Playwrite Argentina (OFL).
+- Motor: ONNX Runtime Web (MIT). Tipografías: National Park, Alegreya, Alegreya Sans y Playwrite Argentina (OFL).
 - Capa final entrenada con fotos Creative Commons de la comunidad de iNaturalist. No se incluye ninguna foto.

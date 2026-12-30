@@ -8,7 +8,10 @@ function h(tag,at={},...hijos){
 }
 const DIB={camara:'M3 8.5h4L9 5.5h6l2 3h4v11H3zM12 10a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2z',album:'M5 3h14v18H5zM9 3v18M12 8h4v5h-4z',enci:'M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM15.5 15.5L21 21M10.5 14c-3-2-3-5 0-7 3 2 3 5 0 7z',ojo:'M12 3L2 20h20zM12 10v4M12 17v.2',x:'M6 6l12 12M18 6L6 18',galeria:'M4 4h16v16H4zM4 16l5-5 4 4 2-2 5 5'};
 function dib(n){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',DIB[n]);s.append(p);return s}
+/** Silueta de cada grupo de plantas (dibujos.js). */
+function sil(c){const s=dib('x');s.setAttribute('viewBox','0 0 64 64');s.setAttribute('class','sil');s.replaceChildren(...SIL[c].map((d,i)=>{const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',d);p.setAttribute('class',i?'t':'r');return p}));return s}
 const CAPS={flor:'Flores y hierbas',trepadora:'Trepadoras y epífitas',arbusto:'Arbustos',arbol:'Árboles',agua:'Acuáticas, pastos y helechos'};
+const AMBIENTES=['Jardín','Vereda o plaza','Huerta','Campo o pastizal','Bosque o monte','Sierra','Orilla de río o laguna','Playa o médano','Adentro de una casa'];
 const POR=Object.fromEntries(PLANTAS.map(p=>[p.id,p]));
 const RANGOS=[[0,'Aspirante'],[1,'Ayudante de campo'],[8,'Rastreador'],[20,'Explorador'],[45,'Naturalista'],[80,'Botánico de campo'],[120,'Jefe de expedición'],[PLANTAS.length,'Flora completa']];
 const guardado={leer(k,d=''){try{return localStorage.getItem(k)??d}catch{return d}},poner(k,v){try{localStorage.setItem(k,v)}catch{}}};
@@ -28,6 +31,21 @@ const mias=id=>fotos.filter(f=>f.planta===id);
 const encontradas=()=>new Set(fotos.filter(f=>f.planta).map(f=>f.planta)).size;
 const fecha=t=>new Date(t).toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
 const hallazgos=()=>[...fotos].reverse(); // del primero al último
+const especies=t=>new Set(fotos.filter(f=>POR[f.planta]&&t(POR[f.planta])).map(f=>f.planta)).size;
+/** Insignias: [título, color, silueta, cuántas hacen falta, qué hay que hacer, cuántas lleva] */
+const INSIGNIAS=[
+  ['Primera salida','flor','flor',1,'Registrar un hallazgo',()=>fotos.length],
+  ['Ojo de flor','flor','flor',10,'10 flores o hierbas',()=>especies(p=>p.cap==='flor')],
+  ['Trepadoras','trepadora','trepadora',3,'3 trepadoras',()=>especies(p=>p.cap==='trepadora')],
+  ['Matorral','arbusto','arbusto',5,'5 arbustos',()=>especies(p=>p.cap==='arbusto')],
+  ['Copas altas','arbol','arbol',8,'8 árboles',()=>especies(p=>p.cap==='arbol')],
+  ['Orilla','agua','agua',3,'3 acuáticas, pastos o helechos',()=>especies(p=>p.cap==='agua')],
+  ['Flora nativa','trepadora','arbol',10,'10 nativas de Buenos Aires',()=>especies(p=>p.ori==='N')],
+  ['Etiqueta completa','arbusto','trepadora',5,'5 hallazgos con lugar, ambiente y observaciones',()=>fotos.filter(f=>f.nota&&f.amb&&f.obs).length],
+  ['Cinco ambientes','arbol','agua',5,'Explorar 5 ambientes distintos',()=>new Set(fotos.map(f=>f.amb).filter(Boolean)).size]];
+const ganadas=()=>INSIGNIAS.filter(i=>i[5]()>=i[3]).map(i=>i[0]);
+/** Fecha como en las etiquetas de herbario: 30 DIC 2026 */
+const fechaH=t=>{const d=new Date(t);return `${d.getDate()} ${'ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ')[d.getMonth()]} ${d.getFullYear()}`};
 const nro=(n,c=3)=>String(n).padStart(c,'0');
 const nroH=f=>nro(hallazgos().findIndex(x=>x.id===f.id)+1,2);
 
@@ -40,20 +58,28 @@ function pintar(){
   giro=null;ocupado=false;toque=null;pasos=Math.max(0,pasos);
   const[q,a]=decodeURIComponent(location.hash.slice(1)).split('/');
   vista.className='';vista.scrollTop=0;act=null;$('#tope').hidden=!q;$('#donde').textContent='';
-  if(q==='album')verAlbum(a);else if(q==='enciclopedia')verEnci();else if(q==='ficha'&&POR[a])verFicha(a);else if(q==='glosario')verGlosario();else verPortada();
+  if(q==='album')verAlbum(a);else if(q==='enciclopedia')verEnci();else if(q==='ficha'&&POR[a])verFicha(a);else if(q==='glosario')verGlosario();else if(q==='insignias')verInsignias();else verPortada();
 }
 function verPortada(){
   $('#tope').hidden=true;const n=encontradas(),r=RANGOS.filter(x=>n>=x[0]).pop()[1];
   const acceso=(ic,t,s,fn,cl='')=>h('button',{class:'acceso '+cl,onclick:fn},dib(ic),h('span',{},h('b',{},t),s));
   vista.replaceChildren(h('div',{class:'portada'},
-    h('div',{},h('h1',{},'Cuaderno de expedición'),h('p',{class:'sub'},'Flora de Buenos Aires')),
-    h('div',{},h('label',{},'Naturalista a cargo',h('input',{value:guardado.leer('nombre'),maxlength:30,autocomplete:'off',oninput:e=>guardado.poner('nombre',e.target.value)})),
-      h('p',{class:'sub'},`Rango: ${r}. Especies registradas: ${n} de ${PLANTAS.length}.`)),
+    h('div',{class:'tapa'},h('img',{src:'iconos/emblema.svg',alt:'',width:150,height:150}),h('h1',{},'Explorador botánico'),h('p',{},'Flora de Buenos Aires')),
+    h('div',{class:'credencial'},h('p',{class:'cinta'},'Credencial junior'),
+      h('label',{},'Nombre',h('input',{value:guardado.leer('nombre'),maxlength:30,autocomplete:'off',oninput:e=>guardado.poner('nombre',e.target.value)})),
+      h('p',{},h('b',{},r),n===1?', 1 especie registrada':`, ${n} especies registradas`),
+      h('button',{class:'enlace',onclick:()=>ir('insignias')},`Mis insignias: ${ganadas().length} de ${INSIGNIAS.length}`)),
     h('div',{class:'accesos'},
       acceso('camara','Registrar una planta','Sacale una foto y averiguá qué es',pedirFoto,'principal'),
       acceso('album','Mi álbum',fotos.length===1?'1 hallazgo':`${fotos.length} hallazgos`,()=>ir('album')),
-      acceso('enci','Enciclopedia',`${PLANTAS.length} especies para investigar`,()=>ir('enciclopedia'))),
+      acceso('enci','Enciclopedia',`${PLANTAS.length} especies`,()=>ir('enciclopedia'))),
     h('button',{class:'enlace',onclick:adultos},'Copias de seguridad y ayuda')));
+}
+function verInsignias(){
+  $('#donde').textContent=`${ganadas().length} de ${INSIGNIAS.length}`;
+  vista.replaceChildren(h('div',{class:'enci'},h('h1',{},'Insignias'),
+    h('ul',{class:'insignias'},INSIGNIAS.map(([t,c,d,meta,que,va])=>{const v=Math.min(meta,va()),ok=v>=meta;return h('li',{class:ok?'ok c-'+c:''},h('span',{class:'parche'},sil(d)),h('b',{},t),h('small',{},que),h('small',{class:'va'},ok?'Obtenida':`${v} de ${meta}`))})),
+    h('div',{class:'consigna'},h('h3',{},'Código del explorador botánico'),h('ol',{},['Observo antes de tocar.','Fotografío y dejo la planta en su lugar.','Anoto lo que veo, aunque no lo entienda todavía.','Compruebo la identificación con las hojas, la flor y el fruto.','No pruebo ninguna planta silvestre.','Comparto lo que descubro.'].map(x=>h('li',{},x))))));
 }
 
 /* ---------- libro: páginas que se dan vuelta ---------- */
@@ -96,16 +122,22 @@ function verAlbum(id){
 function irAPagina(i){pos=i;vista.replaceChildren(act=armar(i));alPasar()}
 function registro(hs){
   return h('div',{class:'hoja'},h('div',{class:'titulo'},h('h2',{},'Registro de hallazgos')),
-    hs.length?h('ol',{class:'lista-h'},hs.map((f,i)=>{const p=POR[f.planta];return h('li',{},h('button',{class:'fila',onclick:()=>irAPagina(i+1)},h('span',{class:'numero'},nro(i+1,2)),h('span',{},h('b',{},p?p.nom:'Sin identificar'),h('small',{},f.nota||fecha(f.fecha))),h('img',{src:urlDe(f),alt:''})))}))
+    hs.length?h('ol',{class:'lista-h'},hs.map((f,i)=>{const p=POR[f.planta];return h('li',{},h('button',{class:'fila',onclick:()=>irAPagina(i+1)},h('span',{class:'numero c-'+(p?p.cap:'nada')},nro(i+1,2)),h('span',{},h('b',{},p?p.nom:'Sin identificar'),h('small',{},f.nota||fecha(f.fecha))),h('img',{src:urlDe(f),alt:''})))}))
       :[h('p',{},'El álbum está vacío. Cada planta que registres ocupará una página, con tu foto, el lugar y tus observaciones.'),h('button',{class:'boton si',onclick:pedirFoto},dib('camara'),'Registrar la primera')]);
 }
+function banda(c,num,t,cien,mas){return h('div',{class:'banda c-'+c},c!=='nada'&&sil(c),h('p',{class:'num'},num),h('h2',{},t),cien&&h('p',{class:'cient',lang:'la'},cien),mas)}
+/** Avisa si se ganó una insignia nueva; devuelve true si avisó. */
+function premio(antes){const n=ganadas().filter(x=>!antes.includes(x));if(n.length)avisar(`Insignia obtenida: ${n.join(', ')}`);return n.length>0}
 function paginaHallazgo(f){
-  const p=POR[f.planta],guarda=k=>async e=>{if((f[k]||'')!==e.target.value){f[k]=e.target.value;await guardarSeguro(f)}};
-  return h('article',{class:'hoja'},h('div',{class:'titulo'},h('p',{class:'numero'},`Hallazgo ${nroH(f)}`),h('h2',{},p?p.nom:'Sin identificar'),p&&h('p',{class:'cient',lang:'la'},p.cien)),
+  const p=POR[f.planta],guarda=k=>async e=>{if((f[k]||'')!==e.target.value){const a=ganadas();f[k]=e.target.value;if(await guardarSeguro(f))premio(a)}};
+  const nombre=guardado.leer('nombre').trim(),area=h('textarea',{maxlength:600,rows:2,onchange:guarda('obs')});area.value=f.obs||'';
+  const amb=h('select',{onchange:guarda('amb')},h('option',{value:''},'Elegir'),AMBIENTES.map(a=>h('option',{value:a,selected:f.amb===a},a)));
+  return h('article',{class:'hoja'},banda(p?p.cap:'nada',`Hallazgo ${nroH(f)}`,p?p.nom:'Sin identificar',p&&p.cien),
     h('div',{class:'foto'},h('img',{src:urlDe(f),alt:p?`Tu foto de ${p.nom}`:'Tu foto'})),
-    h('p',{class:'chico'},`Registrado el ${fecha(f.fecha)}`),
-    h('label',{class:'campo'},'Lugar',h('input',{value:f.nota||'',maxlength:60,autocomplete:'off',onchange:guarda('nota')})),
-    h('label',{class:'campo'},'Observaciones',(()=>{const t=h('textarea',{maxlength:600,rows:2,onchange:guarda('obs')});t.value=f.obs||'';return t})()),
+    h('div',{class:'etiqueta'},h('h3',{},nombre?`Herbario de ${nombre}`:'Mi herbario'),
+      h('dl',{},[['N.º',nroH(f)],['Fecha',fechaH(f.fecha)],['Familia',p?p.fam:'Sin determinar']].map(([a,v])=>h('div',{},h('dt',{},a),h('dd',{},v)))),
+      h('label',{class:'campo'},'Lugar',h('input',{value:f.nota||'',maxlength:60,autocomplete:'off',onchange:guarda('nota')})),
+      h('label',{class:'campo'},'Ambiente',amb),h('label',{class:'campo'},'Observaciones',area)),
     p?[h('div',{class:'consigna'},h('h3',{},'Consigna de campo'),h('p',{},p.campo)),ojo(p),h('button',{class:'boton',onclick:()=>ir('ficha/'+p.id)},`Leer la ficha N.º ${nro(p.n)}`)]
       :h('button',{class:'boton',onclick:()=>analizar(f)},'Volver a analizar'),
     h('button',{class:'enlace',onclick:()=>opciones(f)},p?'Corregir o borrar':'Identificar a mano o borrar'));
@@ -116,7 +148,7 @@ function opciones(f){
     boton('Borrar este hallazgo',()=>panel('¿Borrar el hallazgo?',h('img',{class:'grande',src:urlDe(f),alt:''}),h('p',{},'Se pierden la foto y las notas. No se puede deshacer.'),boton('Conservarlo',()=>hoja.close()),boton('Borrar definitivamente',async()=>{await borrarFoto(f);hoja.close();history.replaceState(null,'','#album');pintar();avisar('Hallazgo borrado')},'no')),'no'));
 }
 function elegir(f){
-  const l=h('div'),b=q=>l.replaceChildren(...buscarPlantas(q).slice(0,60).map(p=>h('button',{class:'fila',onclick:()=>pegar(f,p)},h('span',{class:'numero'},nro(p.n)),h('span',{},h('b',{},p.nom),h('small',{},h('i',{},p.cien))))));b('');
+  const l=h('div'),b=q=>l.replaceChildren(...buscarPlantas(q).slice(0,60).map(p=>h('button',{class:'fila',onclick:()=>pegar(f,p)},h('span',{class:'numero c-'+p.cap},nro(p.n)),h('span',{},h('b',{},p.nom),h('small',{},h('i',{},p.cien))))));b('');
   panel('¿Qué planta es?',h('input',{class:'buscar',type:'search','aria-label':'Buscar',placeholder:'Nombre común o científico',oninput:e=>b(e.target.value)}),l);
 }
 
@@ -132,18 +164,19 @@ function buscarPlantas(q,lista=PLANTAS){
 const est={q:'',cap:'',solo:'',y:0};
 const SOLO={nativas:['Nativas',p=>p.ori==='N'],peligro:['Venenosas',p=>p.pel===2],mias:['Ya registradas',p=>mias(p.id).length]};
 function verEnci(){
-  $('#donde').textContent=`${PLANTAS.length} especies`;const lista=h('div'),fil=h('div',{class:'filtros',role:'group','aria-label':'Filtros'}),cuenta=h('p',{class:'cuenta',role:'status'});
-  const fila=p=>{const m=mias(p.id);return h('button',{class:'fila',onclick:()=>{est.y=vista.scrollTop;ir('ficha/'+p.id)}},h('span',{class:'numero'},nro(p.n)),h('span',{},h('b',{},p.nom),h('small',{},h('i',{lang:'la'},p.cien),` · ${p.fam}`)),m.length?h('img',{src:urlDe(m[0]),alt:'Registrada'}):null)};
+  $('#donde').textContent=`${PLANTAS.length} especies`;const lista=h('div'),grupos=h('div',{class:'grupos',role:'group','aria-label':'Grupos'}),fil=h('div',{class:'filtros',role:'group','aria-label':'Filtros'}),cuenta=h('p',{class:'cuenta',role:'status'});
+  const fila=p=>{const m=mias(p.id);return h('button',{class:'fila',onclick:()=>{est.y=vista.scrollTop;ir('ficha/'+p.id)}},h('span',{class:'numero c-'+p.cap},nro(p.n)),h('span',{},h('b',{},p.nom),h('small',{},h('i',{lang:'la'},p.cien),` · ${p.fam}`)),m.length?h('img',{src:urlDe(m[0]),alt:'Registrada'}):null)};
   const pintarLista=()=>{
     const base=PLANTAS.filter(p=>(!est.cap||p.cap===est.cap)&&(!est.solo||SOLO[est.solo][1](p))),r=buscarPlantas(est.q,base);
     const chip=(t,on,fn)=>h('button',{'aria-pressed':String(on),onclick:()=>{fn();pintarLista()}},t);
-    fil.replaceChildren(...Object.entries(CAPS).map(([c,t])=>chip(t,est.cap===c,()=>est.cap=est.cap===c?'':c)),...Object.entries(SOLO).map(([k,[t]])=>chip(t,est.solo===k,()=>est.solo=est.solo===k?'':k)));
+    grupos.replaceChildren(...Object.entries(CAPS).map(([c,t])=>h('button',{class:'c-'+c,'aria-pressed':String(est.cap===c),onclick:()=>{est.cap=est.cap===c?'':c;pintarLista()}},sil(c),t)));
+    fil.replaceChildren(...Object.entries(SOLO).map(([k,[t]])=>chip(t,est.solo===k,()=>est.solo=est.solo===k?'':k)));
     cuenta.textContent=r.length?(r.length===1?'1 especie':`${r.length} especies`):'Sin resultados. Probá con otra palabra o quitá un filtro.';
-    lista.replaceChildren(...(est.q.trim()?r.map(fila):Object.entries(CAPS).flatMap(([c,t])=>{const ps=r.filter(p=>p.cap===c);return ps.length?[h('h2',{},t),...ps.map(fila)]:[]})));
+    lista.replaceChildren(...(est.q.trim()?r.map(fila):Object.entries(CAPS).flatMap(([c,t])=>{const ps=r.filter(p=>p.cap===c);return ps.length?[h('h2',{class:'c-'+c},t),...ps.map(fila)]:[]})));
   };
   vista.replaceChildren(h('div',{class:'enci'},h('h1',{},'Enciclopedia'),
     h('input',{class:'buscar',type:'search',value:est.q,'aria-label':'Buscar en la enciclopedia',placeholder:'Nombre, familia, abejorro, veneno…',oninput:e=>{est.q=e.target.value;pintarLista()}}),
-    fil,cuenta,lista,h('button',{class:'enlace',onclick:()=>{est.y=vista.scrollTop;ir('glosario')}},'Glosario de botánica')));
+    grupos,fil,cuenta,lista,h('button',{class:'enlace',onclick:()=>{est.y=vista.scrollTop;ir('glosario')}},'Glosario de botánica')));
   pintarLista();vista.scrollTop=est.y;
 }
 const GLOS=Object.entries(GLOSARIO).map(([t,d])=>({t,d,re:new RegExp('(^|[^a-z])'+llano(t).replace(/s$/,'')+'(s|es)?([^a-z]|$)')}));
@@ -157,15 +190,15 @@ const ORI={N:'Nativa de Buenos Aires',A:'Nativa de otra región argentina',E:'Ex
 function ficha(p){
   const m=mias(p.id),sec=(t,x)=>h('section',{},h('h3',{},t),h('p',{},x)),b=' '+p.b2+' ',gs=GLOS.filter(g=>g.re.test(b)).slice(0,8);
   return h('article',{class:'hoja ficha'},
-    h('div',{class:'titulo'},h('p',{class:'numero'},`N.º ${nro(p.n)}`),h('h2',{},p.nom),h('p',{class:'cient',lang:'la'},p.cien),h('p',{class:'chico'},`También: ${p.otros}`)),
-    m.length&&h('button',{class:'fila',onclick:()=>ir('album/'+m[0].id)},h('span',{class:'numero'},nroH(m[0])),h('span',{},h('b',{},'Está en tu álbum'),h('small',{},m[0].nota||fecha(m[0].fecha))),h('img',{src:urlDe(m[0]),alt:`Tu foto de ${p.nom}`})),
+    banda(p.cap,`N.º ${nro(p.n)}`,p.nom,p.cien,h('p',{},`También: ${p.otros}`)),
+    !!m.length&&h('button',{class:'fila',onclick:()=>ir('album/'+m[0].id)},h('span',{class:'numero c-'+p.cap},nroH(m[0])),h('span',{},h('b',{},'Está en tu álbum'),h('small',{},m[0].nota||fecha(m[0].fecha))),h('img',{src:urlDe(m[0]),alt:`Tu foto de ${p.nom}`})),
     p.pel===2&&ojo(p),
     h('dl',{class:'tabla'},[['Familia',p.fam],['Origen',`${ORI[p.ori]} (${p.de})`],['Altura',p.alto],['Floración',p.epoca],['Dónde buscarla',p.lugar]].flatMap(([a,v])=>[h('dt',{},a),h('dd',{},v)])),
     h('section',{class:'ciencia'},h('h3',{},'Lo que se sabe'),h('p',{},p.ciencia)),
     sec('Hojas',p.hoja+'.'),sec('Flor',p.flor+'.'),sec('Fruto',p.fruto+'.'),sec('El nombre',p.nombre),
     h('div',{class:'consigna'},h('h3',{},'Consigna de campo'),h('p',{},p.campo)),
     p.pel===1&&ojo(p),
-    gs.length&&h('section',{},h('h3',{},'Términos de esta ficha'),defs(gs)));
+    !!gs.length&&h('section',{},h('h3',{},'Términos de esta ficha'),defs(gs)));
 }
 
 /* ---------- paneles ---------- */
@@ -201,7 +234,7 @@ function vistas(c){const s=achicar(c,500),m=Math.min(s.width,s.height)*.75,px=k=
 async function llego(e){
   const a=e.target.files[0];e.target.value='';if(!a)return;
   try{const c=await leer(a),b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
-    const f={id:crypto.randomUUID?.()||String(Date.now()+Math.random()),planta:null,fecha:Date.now(),nota:'',obs:'',datos:await b.arrayBuffer()};
+    const f={id:crypto.randomUUID?.()||String(Date.now()+Math.random()),planta:null,fecha:Date.now(),nota:'',obs:'',amb:'',datos:await b.arrayBuffer()};
     await analizar(f)}
   catch(err){console.error(err);panel('No pude abrir la foto',h('p',{},'Probá sacarla de nuevo o elegir otra.'),boton('Probar otra vez',pedirFoto))}
 }
@@ -234,7 +267,7 @@ function resultado(f,r){
   panel('Identificación dudosa',foto,cartel,h('p',{},otra>.4?'Es probable que esta especie no figure en la enciclopedia. Estas son las más parecidas:':'Compará tu muestra con estas descripciones y decidí cuál coincide.'),lista(cs.slice(0,4)),boton('Sacar otra foto, más de cerca',pedirFoto,'','camara'),fin);
 }
 async function guardarSeguro(f){try{await guardarFoto(f);return true}catch(e){console.error(e);avisar('No hay espacio para guardar. Pedile ayuda a un adulto.');return false}}
-async function pegar(f,p){const nueva=!mias(p.id).length;f.planta=p.id;if(!await guardarSeguro(f))return;alCerrar=null;turno++;hoja.close();ir('album/'+f.id);avisar(nueva?`Especie nueva. Llevás ${encontradas()}.`:'Hallazgo agregado')}
+async function pegar(f,p){const g=ganadas();const nueva=!mias(p.id).length;f.planta=p.id;if(!await guardarSeguro(f))return;alCerrar=null;turno++;hoja.close();ir('album/'+f.id);premio(g)||avisar(nueva?`Especie nueva. Llevás ${encontradas()}.`:'Hallazgo agregado')}
 async function misterio(f){f.planta=null;if(!await guardarSeguro(f))return;alCerrar=null;turno++;if(hoja.open)hoja.close();ir('album/'+f.id);avisar('Guardada sin identificar')}
 $('#camara').addEventListener('change',llego);$('#galeria').addEventListener('change',llego);
 
@@ -251,7 +284,7 @@ $('#copia').addEventListener('change',async e=>{
   const a=e.target.files[0];e.target.value='';if(!a)return;
   try{const d=JSON.parse(await a.text());if(d.libro!==1||!Array.isArray(d.fotos))throw 0;let n=0;
     for(const f of d.fotos){if(typeof f.datos!=='string'||typeof f.id!=='string'||fotos.some(x=>x.id===f.id))continue;
-      await guardarFoto({id:f.id,planta:POR[f.planta]?f.planta:null,fecha:+f.fecha||Date.now(),nota:String(f.nota||'').slice(0,60),obs:String(f.obs||'').slice(0,600),datos:Uint8Array.from(atob(f.datos),c=>c.charCodeAt(0)).buffer});n++}
+      await guardarFoto({id:f.id,planta:POR[f.planta]?f.planta:null,fecha:+f.fecha||Date.now(),nota:String(f.nota||'').slice(0,60),obs:String(f.obs||'').slice(0,600),amb:AMBIENTES.includes(f.amb)?f.amb:'',datos:Uint8Array.from(atob(f.datos),c=>c.charCodeAt(0)).buffer});n++}
     for(const k of['nombre'])if(!guardado.leer(k)&&d[k])guardado.poner(k,String(d[k]).slice(0,30));
     hoja.close();pintar();avisar(n===1?"Listo: 1 foto recuperada":`Listo: ${n} fotos recuperadas`)}
   catch(err){console.error(err);avisar('Ese archivo no es una copia del cuaderno')}
@@ -266,7 +299,7 @@ function adultos(){
     boton('Guardar una copia',exportar),boton('Recuperar una copia',()=>$('#copia').click(),'claro'),
     h('h3',{},'Sobre el identificador'),h('p',{},`${PRECISION} No sirve para decidir si una planta es comestible, medicinal o segura.`),
     h('p',{},'Ante contacto o ingesta de una planta peligrosa, en Argentina: emergencias 107 o Centro Nacional de Intoxicaciones 0800-333-0160.'),
-    h('h3',{},'Créditos'),h('p',{class:'chico'},'Identificador: MobileNetV4-Hybrid-M de Pl@ntNet (Apache 2.0), con una capa final entrenada para este cuaderno con fotos Creative Commons de la comunidad de iNaturalist. Tipografías: Alegreya, Alegreya Sans y Playwrite Argentina (OFL).'));
+    h('h3',{},'Créditos'),h('p',{class:'chico'},'Identificador: MobileNetV4-Hybrid-M de Pl@ntNet (Apache 2.0), con una capa final entrenada para este cuaderno con fotos Creative Commons de la comunidad de iNaturalist. Tipografías: National Park, Alegreya, Alegreya Sans y Playwrite Argentina (OFL).'));
 }
 async function sinInternet(){
   if(!('serviceWorker'in navigator)||!isSecureContext)return;

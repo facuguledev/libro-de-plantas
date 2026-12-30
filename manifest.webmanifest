@@ -1,13 +1,13 @@
 {
- "name": "Cuaderno de expedición",
- "short_name": "Expedición",
+ "name": "Explorador botánico",
+ "short_name": "Explorador",
  "lang": "es-AR",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#12251d",
- "theme_color": "#1c352b",
+ "background_color": "#4a704b",
+ "theme_color": "#4a704b",
  "icons": [
   {
    "src": "iconos/192.png",
