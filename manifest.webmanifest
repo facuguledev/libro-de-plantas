@@ -1,13 +1,13 @@
 {
- "name": "Mi libro de plantas",
- "short_name": "Mis plantas",
+ "name": "Cuaderno de expedición",
+ "short_name": "Expedición",
  "lang": "es-AR",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#0f2f6b",
- "theme_color": "#173f8a",
+ "background_color": "#12251d",
+ "theme_color": "#1c352b",
  "icons": [
   {
    "src": "iconos/192.png",

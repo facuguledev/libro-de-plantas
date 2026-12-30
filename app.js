@@ -3,27 +3,14 @@ const $=s=>document.querySelector(s);
 /** Crea elementos; los textos siempre van como texto, nunca como HTML. */
 function h(tag,at={},...hijos){
   const e=document.createElement(tag);
-  for(const[k,v]of Object.entries(at)){
-    if(v==null||v===false)continue;
-    if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='class')e.className=v;
-    else if(k==='css')for(const[a,b]of Object.entries(v))e.style.setProperty(a,b);else e.setAttribute(k,v===true?'':v);
-  }
-  e.append(...hijos.flat().filter(x=>x!=null&&x!==false));return e;
+  for(const[k,v]of Object.entries(at)){if(v==null||v===false)continue;if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='class')e.className=v;else e.setAttribute(k,v===true?'':v)}
+  e.append(...hijos.flat().filter(x=>x!=null&&x!==false&&x!==''));return e;
 }
-const DIB={
-  hoja:'M5 19C4 9 10 4 20 4c0 10-5 16-15 15zM5 19l8-8',flor:'M12 9a3 3 0 100 6 3 3 0 000-6zM12 9c-3-6 3-6 0 0zM12 15c-3 6 3 6 0 0zM9 12c-6-3-6 3 0 0zM15 12c6-3 6 3 0 0z',
-  fruto:'M12 8c-9-4-9 12 0 12s9-16 0-12zM12 8c0-3 1-4 3-5',lugar:'M12 21c-9-9-7-17 0-17s9 8 0 17zM12 8.5a2 2 0 100 4 2 2 0 000-4z',alto:'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4',
-  ojo:'M12 3L2 20h20zM12 10v4M12 17v.2',camara:'M3 8.5h4L9 5.5h6l2 3h4v11H3zM12 10a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2z',x:'M6 6l12 12M18 6L6 18',galeria:'M4 4h16v16H4zM4 16l5-5 4 4 2-2 5 5'};
+const DIB={camara:'M3 8.5h4L9 5.5h6l2 3h4v11H3zM12 10a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2z',album:'M5 3h14v18H5zM9 3v18M12 8h4v5h-4z',enci:'M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM15.5 15.5L21 21M10.5 14c-3-2-3-5 0-7 3 2 3 5 0 7z',ojo:'M12 3L2 20h20zM12 10v4M12 17v.2',x:'M6 6l12 12M18 6L6 18',galeria:'M4 4h16v16H4zM4 16l5-5 4 4 2-2 5 5'};
 function dib(n){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',DIB[n]);s.append(p);return s}
-
-const CAPS={
-  arbol:['Árboles','#1f7a3d','Los gigantes. Mirá la forma de la copa, mirá la corteza y buscá hojas en el piso.'],
-  arbusto:['Arbustos','#b3246b','Más bajos que un árbol y con muchas ramas desde el suelo.'],
-  trepadora:['Trepadoras','#6b3fa0','Escalan paredes, alambrados y árboles. ¡Fijate cómo se agarran!'],
-  flor:['Flores y hierbas','#b84a00','Están por todos lados: en la plaza, en la vereda y en el campo.'],
-  agua:['Agua, pastos y cultivos','#0b6f8f','Lagunas, pastizales y sembrados de la provincia.']};
+const CAPS={flor:'Flores y hierbas',trepadora:'Trepadoras y epífitas',arbusto:'Arbustos',arbol:'Árboles',agua:'Acuáticas, pastos y helechos'};
 const POR=Object.fromEntries(PLANTAS.map(p=>[p.id,p]));
-const RANGOS=[[0,'Semilla'],[1,'Brote'],[8,'Plantín'],[20,'Arbolito'],[45,'Árbol grande'],[80,'Árbol gigante'],[PLANTAS.length,'¡Bosque completo!']];
+const RANGOS=[[0,'Aspirante'],[1,'Ayudante de campo'],[8,'Rastreador'],[20,'Explorador'],[45,'Naturalista'],[80,'Botánico de campo'],[120,'Jefe de expedición'],[PLANTAS.length,'Flora completa']];
 const guardado={leer(k,d=''){try{return localStorage.getItem(k)??d}catch{return d}},poner(k,v){try{localStorage.setItem(k,v)}catch{}}};
 
 /* ---------- fotos guardadas en el teléfono ---------- */
@@ -40,78 +27,146 @@ const urlDe=f=>{if(!urls.has(f.id))urls.set(f.id,URL.createObjectURL(new Blob([f
 const mias=id=>fotos.filter(f=>f.planta===id);
 const encontradas=()=>new Set(fotos.filter(f=>f.planta).map(f=>f.planta)).size;
 const fecha=t=>new Date(t).toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
-const ref=p=>`fotos/${p.id}.jpg`;
+const hallazgos=()=>[...fotos].reverse(); // del primero al último
+const nro=(n,c=3)=>String(n).padStart(c,'0');
+const nroH=f=>nro(hallazgos().findIndex(x=>x.id===f.id)+1,2);
 
-/* ---------- páginas ---------- */
-const PAGS=[{t:'tapa'}];
-for(const c in CAPS){PAGS.push({t:'cap',c});PLANTAS.filter(p=>p.cap===c).forEach(p=>PAGS.push({t:'planta',p}))}
-PLANTAS.forEach(p=>p.n=0);PAGS.filter(x=>x.p).forEach((x,i)=>x.p.n=i+1);
-const pagDe=id=>PAGS.findIndex(x=>x.p&&x.p.id===id);
-
-function chicos(alt){ // cuántos chicos de 1,35 m entran, uno arriba del otro
-  if(/cm/.test(alt))return'';const n=Math.max(...alt.replace(/,/g,'.').match(/[\d.]+/g).map(Number));
-  return n>=3?` ¡Como ${Math.round(n/1.35)} chicos parados uno arriba del otro!`:'';
+/* ---------- moverse: cada lugar tiene su dirección, así funciona el botón «atrás» del teléfono ---------- */
+const vista=$('#vista');let pasos=0,PAGS=[],pos=0,act=null,ocupado=false,alPasar=()=>{};
+function ir(a){pasos++;if(location.hash==='#'+a)pintar();else location.hash=a}
+$('#volver').onclick=()=>{if(pasos>0){pasos-=2;history.back()}else location.replace(location.hash.startsWith('#ficha/')?'#enciclopedia':'#')};
+addEventListener('hashchange',()=>{if(hoja.open){alCerrar=null;hoja.close()}pintar()});
+function pintar(){
+  giro=null;ocupado=false;toque=null;pasos=Math.max(0,pasos);
+  const[q,a]=decodeURIComponent(location.hash.slice(1)).split('/');
+  vista.className='';vista.scrollTop=0;act=null;$('#tope').hidden=!q;$('#donde').textContent='';
+  if(q==='album')verAlbum(a);else if(q==='enciclopedia')verEnci();else if(q==='ficha'&&POR[a])verFicha(a);else if(q==='glosario')verGlosario();else verPortada();
 }
-function ojo(p){return p.pel?h('div',{class:'ojo'+(p.pel===2?' fuerte':'')},dib('ojo'),h('span',{},p.aviso)):null}
+function verPortada(){
+  $('#tope').hidden=true;const n=encontradas(),r=RANGOS.filter(x=>n>=x[0]).pop()[1];
+  const acceso=(ic,t,s,fn,cl='')=>h('button',{class:'acceso '+cl,onclick:fn},dib(ic),h('span',{},h('b',{},t),s));
+  vista.replaceChildren(h('div',{class:'portada'},
+    h('div',{},h('h1',{},'Cuaderno de expedición'),h('p',{class:'sub'},'Flora de Buenos Aires')),
+    h('div',{},h('label',{},'Naturalista a cargo',h('input',{value:guardado.leer('nombre'),maxlength:30,autocomplete:'off',oninput:e=>guardado.poner('nombre',e.target.value)})),
+      h('p',{class:'sub'},`Rango: ${r}. Especies registradas: ${n} de ${PLANTAS.length}.`)),
+    h('div',{class:'accesos'},
+      acceso('camara','Registrar una planta','Sacale una foto y averiguá qué es',pedirFoto,'principal'),
+      acceso('album','Mi álbum',fotos.length===1?'1 hallazgo':`${fotos.length} hallazgos`,()=>ir('album')),
+      acceso('enci','Enciclopedia',`${PLANTAS.length} especies para investigar`,()=>ir('enciclopedia'))),
+    h('button',{class:'enlace',onclick:adultos},'Copias de seguridad y ayuda')));
+}
+
+/* ---------- libro: páginas que se dan vuelta ---------- */
+function abrirLibro(pags,i,cambio){PAGS=pags;pos=Math.max(0,Math.min(pags.length-1,i));alPasar=cambio;vista.className='libro';vista.replaceChildren(act=armar(pos));cambio()}
 function armar(i){
-  const x=PAGS[i],pag=h('section',{class:'pag'});if(!x)return pag;
-  if(x.t==='tapa'){
-    const campo=(k,l,m)=>h('label',{},l,h('input',{value:guardado.leer(k),maxlength:m,autocomplete:'off',oninput:e=>guardado.poner(k,e.target.value)}));
-    pag.append(h('div',{class:'tapa'},h('h1',{},'Mi libro de plantas'),
-      h('div',{class:'etiqueta'},campo('nombre','Este libro es de',30),campo('grado','Grado',20)),
-      h('p',{},`${PLANTAS.length} plantas de Buenos Aires para salir a buscar. Sacales una foto y pegalas acá.`),
-      h('button',{class:'empezar',onclick:()=>ir(1)},'Abrir el libro')));
-  }else if(x.t==='cap'){
-    const[n,col,txt]=CAPS[x.c],ps=PLANTAS.filter(p=>p.cap===x.c),ya=ps.filter(p=>mias(p.id).length).length;
-    pag.append(h('div',{class:'cap',css:{'--cap':col}},h('h2',{},n),h('p',{},txt),h('p',{},ya?`Ya encontraste ${ya} de ${ps.length}.`:`Hay ${ps.length} para encontrar.`),
-      h('div',{class:'mosaico'},ps.filter((_,k)=>k%Math.floor(ps.length/6)===0).slice(0,6).map(p=>h('img',{src:ref(p),alt:p.nom})))));
-  }else{
-    const p=x.p,m=mias(p.id),[cn,col]=CAPS[p.cap];
-    const refe=h('button',{class:'polaroid ref',onclick:()=>verRef(p)},h('img',{src:ref(p),alt:`${p.nom}: foto de ejemplo`}),h('span',{},'Así se ve'));
-    const dato=(ic,t,v)=>h('div',{},dib(ic),h('dl',{},h('dt',{},t),h('dd',{},v)));
-    pag.append(h('article',{class:'hoja ficha',css:{'--cap':col}},
-      h('div',{class:'arriba'},h('span',{class:'num'},`N.º ${p.n}`),h('span',{class:'lengua'},cn)),
-      h('h2',{},p.nom),h('p',{class:'cient'},h('i',{lang:'la'},p.cien),` · También: ${p.otros}`),
-      m.length?h('div',{class:'fotos con'},h('div',{class:'cinta'}),h('button',{class:'polaroid mia',onclick:()=>verFoto(m[0])},h('img',{src:urlDe(m[0]),alt:`Tu foto de ${p.nom}`}),h('span',{},m[0].nota||fecha(m[0].fecha))),h('div',{class:'sello'},'¡La encontraste!'),refe)
-        :h('div',{class:'fotos'},refe,h('button',{class:'hueco',onclick:()=>pedirFoto()},dib('camara'),h('span',{},'Pegá tu'),h('span',{},'foto acá'))),
-      m.length>1&&h('button',{class:'otra',onclick:()=>album(p.id)},`Ver mis ${m.length} fotos`),
-      p.pel===2&&ojo(p),
-      h('div',{class:'datos'},dato('hoja','Hojas',p.hoja),dato('flor','Flor',p.flor),dato('fruto','Fruto',p.fruto),dato('lugar','Dónde buscarla',p.lugar),dato('alto','Altura',p.alto+'.'+chicos(p.alto))),
-      h('div',{class:'sabias'},h('h3',{},'¿Sabías que…?'),h('p',{},p.dato)),
-      p.pel===1&&ojo(p),
-      h('p',{class:'origen'},p.ori==='N'?`Es nativa de Buenos Aires. Vive en: ${p.de}.`:p.ori==='A'?`Es de Argentina, pero de otra zona: ${p.de}.`:`Vino de otro lado: ${p.de}.`)));
-  }
-  return pag;
+  const cont=PAGS[i]();
+  cont.append(h('div',{class:'pie'},i>0&&h('button',{onclick:()=>hojear(-1)},'← Anterior'),i<PAGS.length-1&&h('button',{onclick:()=>hojear(1)},'Siguiente →')));
+  return h('section',{class:'pag'},cont,h('div',{class:'velo'}));
 }
-let pos=0,act,ocupado=false;const libro=$('#libro');
-function mostrar(i){pos=Math.max(0,Math.min(PAGS.length-1,i));guardado.poner('pag',pos);libro.replaceChildren(act=armar(pos));botones();[1,-1].forEach(d=>{const p=PAGS[pos+d]?.p;if(p)new Image().src=ref(p)})}
-function botones(){$('#b-atras').disabled=pos===0;$('#b-sig').disabled=pos===PAGS.length-1}
 const calmo=matchMedia('(prefers-reduced-motion:reduce)');
-/* Dar vuelta la hoja: la de arriba gira sobre el lomo, a la izquierda. */
 let giro=null;
-function preparar(d){const otra=armar(pos+d);giro={d,otra,arriba:d>0?act:otra,de:d>0?0:-180,a:d>0?-180:0};if(d>0)libro.prepend(otra);else{libro.append(otra);poner(0)}}
-function poner(f){const g=giro.de+(giro.a-giro.de)*f;giro.f=f;giro.arriba.style.transform=`rotateY(${g}deg)`;giro.arriba.style.setProperty('--sombra',Math.min(1,-g/90))}
+function preparar(d){const otra=armar(pos+d);giro={d,otra,arriba:d>0?act:otra,de:d>0?0:-180,a:d>0?-180:0};if(d>0)vista.prepend(otra);else{vista.append(otra);poner(0)}}
+function poner(f){const g=giro.de+(giro.a-giro.de)*f;giro.f=f;giro.arriba.style.transform=`rotateY(${g}deg)`;giro.arriba.lastChild.style.opacity=Math.min(1,-g/90)}
 function terminar(completo){
   const g=giro;if(!g)return Promise.resolve();ocupado=true;const f0=g.f||0,f1=completo?1:0,t0=performance.now(),dur=calmo.matches?0:Math.max(120,480*Math.abs(f1-f0));
   return new Promise(ok=>{let hecho=false;const fin=()=>{if(hecho)return;hecho=true;
-      if(completo){pos+=g.d;guardado.poner('pag',pos);act.remove();act=g.otra}else g.otra.remove();
-      act.style.transform='';act.style.removeProperty('--sombra');giro=null;ocupado=false;botones();const p=PAGS[pos+g.d]?.p;if(p)new Image().src=ref(p);ok()};
+      if(completo){pos+=g.d;act.remove();act=g.otra}else g.otra.remove();
+      act.style.transform='';act.lastChild.style.opacity=0;giro=null;ocupado=false;alPasar();ok()};
     setTimeout(fin,dur+150);
     const paso=t=>{if(hecho)return;const k=dur?Math.min(1,(t-t0)/dur):1,e=1-Math.pow(1-k,2.4);poner(f0+(f1-f0)*Math.max(0,e));k<1?requestAnimationFrame(paso):fin()};requestAnimationFrame(paso)});
 }
 function hojear(d){if(ocupado||giro||!PAGS[pos+d])return;preparar(d);poner(0);return terminar(true)}
-function ir(i){if(i===pos)return mostrar(i);if(Math.abs(i-pos)===1)return hojear(i-pos);mostrar(i)}
 let toque=null,arrastro=false;
-libro.addEventListener('pointerdown',e=>{if(!e.isPrimary||ocupado||e.target.closest('input'))return;toque={x:e.clientX,y:e.clientY,t:e.timeStamp};arrastro=false});
+vista.addEventListener('pointerdown',e=>{arrastro=false;if(!act||!e.isPrimary||ocupado||e.target.closest('input,textarea'))return;toque={x:e.clientX,y:e.clientY,t:e.timeStamp}});
 addEventListener('pointermove',e=>{
   if(!toque||!e.isPrimary)return;const dx=e.clientX-toque.x,dy=e.clientY-toque.y;
-  if(!giro){if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.2)return;const d=dx<0?1:-1;if(!PAGS[pos+d])return;arrastro=true;preparar(d)}
-  poner(Math.max(0,Math.min(1,-dx*giro.d/libro.clientWidth)));
+  if(!giro){if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.3)return;const d=dx<0?1:-1;if(!PAGS[pos+d])return;arrastro=true;getSelection()?.removeAllRanges();preparar(d)}
+  poner(Math.max(0,Math.min(1,-dx*giro.d/vista.clientWidth)));
 });
 function soltar(e){if(!toque)return;const v=Math.abs(e.clientX-toque.x)/Math.max(1,e.timeStamp-toque.t);toque=null;if(giro&&!ocupado)terminar(e.type==='pointerup'&&(giro.f>.3||(v>.45&&giro.f>.04)))}
 addEventListener('pointerup',soltar);addEventListener('pointercancel',soltar);
-libro.addEventListener('click',e=>{if(arrastro){e.stopPropagation();e.preventDefault();arrastro=false}},true);
-libro.addEventListener('dragstart',e=>e.preventDefault());
+vista.addEventListener('click',e=>{if(arrastro){e.stopPropagation();e.preventDefault();arrastro=false}},true);
+vista.addEventListener('dragstart',e=>e.preventDefault());
+
+/* ---------- álbum: solo sus hallazgos, numerados ---------- */
+function verAlbum(id){
+  const hs=hallazgos(),pags=[()=>registro(hs),...hs.map(f=>()=>paginaHallazgo(f))];
+  abrirLibro(pags,id?hs.findIndex(f=>f.id===id)+1:0,()=>{$('#donde').textContent=pos?`Hallazgo ${pos} de ${hs.length}`:'Mi álbum';history.replaceState(null,'',pos?'#album/'+hs[pos-1].id:'#album')});
+}
+function irAPagina(i){pos=i;vista.replaceChildren(act=armar(i));alPasar()}
+function registro(hs){
+  return h('div',{class:'hoja'},h('div',{class:'titulo'},h('h2',{},'Registro de hallazgos')),
+    hs.length?h('ol',{class:'lista-h'},hs.map((f,i)=>{const p=POR[f.planta];return h('li',{},h('button',{class:'fila',onclick:()=>irAPagina(i+1)},h('span',{class:'numero'},nro(i+1,2)),h('span',{},h('b',{},p?p.nom:'Sin identificar'),h('small',{},f.nota||fecha(f.fecha))),h('img',{src:urlDe(f),alt:''})))}))
+      :[h('p',{},'El álbum está vacío. Cada planta que registres ocupará una página, con tu foto, el lugar y tus observaciones.'),h('button',{class:'boton si',onclick:pedirFoto},dib('camara'),'Registrar la primera')]);
+}
+function paginaHallazgo(f){
+  const p=POR[f.planta],guarda=k=>async e=>{if((f[k]||'')!==e.target.value){f[k]=e.target.value;await guardarSeguro(f)}};
+  return h('article',{class:'hoja'},h('div',{class:'titulo'},h('p',{class:'numero'},`Hallazgo ${nroH(f)}`),h('h2',{},p?p.nom:'Sin identificar'),p&&h('p',{class:'cient',lang:'la'},p.cien)),
+    h('div',{class:'foto'},h('img',{src:urlDe(f),alt:p?`Tu foto de ${p.nom}`:'Tu foto'})),
+    h('p',{class:'chico'},`Registrado el ${fecha(f.fecha)}`),
+    h('label',{class:'campo'},'Lugar',h('input',{value:f.nota||'',maxlength:60,autocomplete:'off',onchange:guarda('nota')})),
+    h('label',{class:'campo'},'Observaciones',(()=>{const t=h('textarea',{maxlength:600,rows:2,onchange:guarda('obs')});t.value=f.obs||'';return t})()),
+    p?[h('div',{class:'consigna'},h('h3',{},'Consigna de campo'),h('p',{},p.campo)),ojo(p),h('button',{class:'boton',onclick:()=>ir('ficha/'+p.id)},`Leer la ficha N.º ${nro(p.n)}`)]
+      :h('button',{class:'boton',onclick:()=>analizar(f)},'Volver a analizar'),
+    h('button',{class:'enlace',onclick:()=>opciones(f)},p?'Corregir o borrar':'Identificar a mano o borrar'));
+}
+function opciones(f){
+  const p=POR[f.planta];
+  panel('Hallazgo '+nroH(f),boton(p?'Es otra planta: elegirla':'Elegir la planta en la lista',()=>elegir(f)),
+    boton('Borrar este hallazgo',()=>panel('¿Borrar el hallazgo?',h('img',{class:'grande',src:urlDe(f),alt:''}),h('p',{},'Se pierden la foto y las notas. No se puede deshacer.'),boton('Conservarlo',()=>hoja.close()),boton('Borrar definitivamente',async()=>{await borrarFoto(f);hoja.close();history.replaceState(null,'','#album');pintar();avisar('Hallazgo borrado')},'no')),'no'));
+}
+function elegir(f){
+  const l=h('div'),b=q=>l.replaceChildren(...buscarPlantas(q).slice(0,60).map(p=>h('button',{class:'fila',onclick:()=>pegar(f,p)},h('span',{class:'numero'},nro(p.n)),h('span',{},h('b',{},p.nom),h('small',{},h('i',{},p.cien))))));b('');
+  panel('¿Qué planta es?',h('input',{class:'buscar',type:'search','aria-label':'Buscar',placeholder:'Nombre común o científico',oninput:e=>b(e.target.value)}),l);
+}
+
+/* ---------- enciclopedia: base de datos con buscador ---------- */
+const llano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+for(const p of PLANTAS){p.b1=llano(`${p.nom} ${p.otros} ${p.cien}`);p.b2=llano([p.fam,p.de,p.lugar,p.epoca,p.hoja,p.flor,p.fruto,p.nombre,p.ciencia,p.campo].join(' '))}
+/** Todas las palabras deben aparecer; primero las que coinciden en el nombre. */
+function buscarPlantas(q,lista=PLANTAS){
+  const ws=llano(q).split(/\s+/).filter(Boolean);if(!ws.length)return lista;const n=/^\d+$/.test(q.trim())?+q:0;
+  const pts=p=>p.n===n?4:ws.every(w=>p.b1.includes(w))?(p.b1.startsWith(ws[0])?3:2):ws.every(w=>p.b1.includes(w)||p.b2.includes(w))?1:0;
+  return lista.map(p=>[pts(p),p]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]||a[1].n-b[1].n).map(x=>x[1]);
+}
+const est={q:'',cap:'',solo:'',y:0};
+const SOLO={nativas:['Nativas',p=>p.ori==='N'],peligro:['Venenosas',p=>p.pel===2],mias:['Ya registradas',p=>mias(p.id).length]};
+function verEnci(){
+  $('#donde').textContent=`${PLANTAS.length} especies`;const lista=h('div'),fil=h('div',{class:'filtros',role:'group','aria-label':'Filtros'}),cuenta=h('p',{class:'cuenta',role:'status'});
+  const fila=p=>{const m=mias(p.id);return h('button',{class:'fila',onclick:()=>{est.y=vista.scrollTop;ir('ficha/'+p.id)}},h('span',{class:'numero'},nro(p.n)),h('span',{},h('b',{},p.nom),h('small',{},h('i',{lang:'la'},p.cien),` · ${p.fam}`)),m.length?h('img',{src:urlDe(m[0]),alt:'Registrada'}):null)};
+  const pintarLista=()=>{
+    const base=PLANTAS.filter(p=>(!est.cap||p.cap===est.cap)&&(!est.solo||SOLO[est.solo][1](p))),r=buscarPlantas(est.q,base);
+    const chip=(t,on,fn)=>h('button',{'aria-pressed':String(on),onclick:()=>{fn();pintarLista()}},t);
+    fil.replaceChildren(...Object.entries(CAPS).map(([c,t])=>chip(t,est.cap===c,()=>est.cap=est.cap===c?'':c)),...Object.entries(SOLO).map(([k,[t]])=>chip(t,est.solo===k,()=>est.solo=est.solo===k?'':k)));
+    cuenta.textContent=r.length?(r.length===1?'1 especie':`${r.length} especies`):'Sin resultados. Probá con otra palabra o quitá un filtro.';
+    lista.replaceChildren(...(est.q.trim()?r.map(fila):Object.entries(CAPS).flatMap(([c,t])=>{const ps=r.filter(p=>p.cap===c);return ps.length?[h('h2',{},t),...ps.map(fila)]:[]})));
+  };
+  vista.replaceChildren(h('div',{class:'enci'},h('h1',{},'Enciclopedia'),
+    h('input',{class:'buscar',type:'search',value:est.q,'aria-label':'Buscar en la enciclopedia',placeholder:'Nombre, familia, abejorro, veneno…',oninput:e=>{est.q=e.target.value;pintarLista()}}),
+    fil,cuenta,lista,h('button',{class:'enlace',onclick:()=>{est.y=vista.scrollTop;ir('glosario')}},'Glosario de botánica')));
+  pintarLista();vista.scrollTop=est.y;
+}
+const GLOS=Object.entries(GLOSARIO).map(([t,d])=>({t,d,re:new RegExp('(^|[^a-z])'+llano(t).replace(/s$/,'')+'(s|es)?([^a-z]|$)')}));
+const defs=l=>h('dl',{class:'glos'},l.flatMap(g=>[h('dt',{},g.t[0].toUpperCase()+g.t.slice(1)),h('dd',{},g.d)]));
+function verGlosario(){$('#donde').textContent='Glosario';vista.replaceChildren(h('div',{class:'enci'},h('h1',{},'Glosario'),h('br'),defs(GLOS)))}
+function verFicha(id){
+  abrirLibro(PLANTAS.map(p=>()=>ficha(p)),PLANTAS.indexOf(POR[id]),()=>{const p=PLANTAS[pos];$('#donde').textContent=CAPS[p.cap];history.replaceState(null,'','#ficha/'+p.id)});
+}
+function ojo(p){return p.pel?h('div',{class:'ojo'+(p.pel===2?' fuerte':'')},dib('ojo'),h('span',{},p.aviso)):null}
+const ORI={N:'Nativa de Buenos Aires',A:'Nativa de otra región argentina',E:'Exótica'};
+function ficha(p){
+  const m=mias(p.id),sec=(t,x)=>h('section',{},h('h3',{},t),h('p',{},x)),b=' '+p.b2+' ',gs=GLOS.filter(g=>g.re.test(b)).slice(0,8);
+  return h('article',{class:'hoja ficha'},
+    h('div',{class:'titulo'},h('p',{class:'numero'},`N.º ${nro(p.n)}`),h('h2',{},p.nom),h('p',{class:'cient',lang:'la'},p.cien),h('p',{class:'chico'},`También: ${p.otros}`)),
+    m.length&&h('button',{class:'fila',onclick:()=>ir('album/'+m[0].id)},h('span',{class:'numero'},nroH(m[0])),h('span',{},h('b',{},'Está en tu álbum'),h('small',{},m[0].nota||fecha(m[0].fecha))),h('img',{src:urlDe(m[0]),alt:`Tu foto de ${p.nom}`})),
+    p.pel===2&&ojo(p),
+    h('dl',{class:'tabla'},[['Familia',p.fam],['Origen',`${ORI[p.ori]} (${p.de})`],['Altura',p.alto],['Floración',p.epoca],['Dónde buscarla',p.lugar]].flatMap(([a,v])=>[h('dt',{},a),h('dd',{},v)])),
+    h('section',{class:'ciencia'},h('h3',{},'Lo que se sabe'),h('p',{},p.ciencia)),
+    sec('Hojas',p.hoja+'.'),sec('Flor',p.flor+'.'),sec('Fruto',p.fruto+'.'),sec('El nombre',p.nombre),
+    h('div',{class:'consigna'},h('h3',{},'Consigna de campo'),h('p',{},p.campo)),
+    p.pel===1&&ojo(p),
+    gs.length&&h('section',{},h('h3',{},'Términos de esta ficha'),defs(gs)));
+}
 
 /* ---------- paneles ---------- */
 const hoja=$('#hoja');let alCerrar=null;
@@ -123,41 +178,9 @@ function panel(titulo,...cont){
 hoja.addEventListener('click',e=>{if(e.target===hoja)hoja.close()});
 hoja.addEventListener('close',()=>{const f=alCerrar;alCerrar=null;f?.()});
 let tAviso;function avisar(t){const a=$('#aviso');a.textContent=t;a.classList.add('ver');clearTimeout(tAviso);tAviso=setTimeout(()=>a.classList.remove('ver'),2800)}
-const llano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const boton=(t,fn,cl='',ic)=>h('button',{class:'boton '+cl,onclick:fn},ic&&dib(ic),t);
-const mini=(p,fn)=>{const m=mias(p.id);return h('button',{class:m.length?'tiene':'',onclick:()=>fn(p)},h('img',{src:m.length?urlDe(m[0]):ref(p),alt:'',loading:'lazy'}),p.nom)};
 
-function indice(elegir){
-  const n=encontradas(),r=RANGOS.filter(x=>n>=x[0]).pop()[1],lista=h('div',{class:'lista'});
-  const fn=elegir||(p=>{hoja.close();mostrar(pagDe(p.id))});
-  const pintar=q=>{q=llano(q.trim());lista.replaceChildren(...Object.entries(CAPS).map(([c,[t,col]])=>{const ps=PLANTAS.filter(p=>p.cap===c&&(!q||llano(p.nom+' '+p.otros+' '+p.cien).includes(q)));return ps.length&&h('section',{css:{'--cap':col}},h('h3',{id:'i-'+c},t),h('div',{class:'grilla'},ps.map(p=>mini(p,fn))))}).filter(Boolean));if(!lista.children.length)lista.append(h('p',{},'No hay ninguna planta con ese nombre. Probá con otra palabra.'))};
-  pintar('');
-  panel(elegir?'¿Cuál es?':'Índice',
-    !elegir&&h('div',{class:'avance'},h('span',{},'Encontraste ',h('b',{},`${n} de ${PLANTAS.length}`),'. Sos: ',h('b',{},r)),h('progress',{max:PLANTAS.length,value:n,'aria-label':'Plantas encontradas'})),
-    h('input',{class:'buscar',type:'search',placeholder:'Buscar una planta','aria-label':'Buscar una planta',oninput:e=>pintar(e.target.value)}),
-    h('div',{class:'saltos'},Object.entries(CAPS).map(([c,[t,col]])=>h('button',{css:{'--cap':col},onclick:()=>$('#i-'+c)?.scrollIntoView({behavior:calmo.matches?'auto':'smooth'})},t))),
-    lista,!elegir&&boton('Para los grandes',adultos,'claro'));
-}
-function album(solo){
-  const fs=solo?mias(solo):fotos,con=fs.filter(f=>f.planta),mis=fs.filter(f=>!f.planta);
-  const g=l=>h('div',{class:'grilla'},l.map(f=>h('button',{onclick:()=>verFoto(f)},h('img',{src:urlDe(f),alt:''}),f.planta?POR[f.planta].nom:'¿Qué será?')));
-  panel(solo?POR[solo].nom:'Mis fotos',!fs.length&&[h('p',{},'Todavía no pegaste ninguna foto. ¡Salí a buscar tu primera planta!'),boton('Sacar una foto',()=>pedirFoto(),'','camara')],
-    con.length&&g(con),mis.length&&[h('h3',{},'Plantas misterio'),h('p',{class:'chico'},'Todavía no sabemos qué son. Tocá una para investigarla.'),g(mis)]);
-}
-function verRef(p){const c=CREDITOS[p.id];panel(p.nom,h('img',{class:'foto-grande',src:ref(p),alt:p.nom,css:{'max-height':'none'}}),h('p',{class:'chico'},`Foto: ${c.att}`))}
-function verFoto(f){
-  const p=POR[f.planta];
-  const nota=h('input',{class:'nota',id:'nota',value:f.nota||'',maxlength:40,placeholder:'¿Dónde la encontraste?',autocomplete:'off'});
-  const guardaNota=async()=>{if((f.nota||'')!==nota.value){f.nota=nota.value;await guardarFoto(f)}};
-  nota.addEventListener('change',guardaNota);alCerrar=async()=>{await guardaNota();mostrar(pos)};
-  panel(p?p.nom:'Planta misterio',h('img',{class:'foto-grande',src:urlDe(f),alt:'Tu foto',css:{'max-height':'56dvh'}}),h('p',{class:'chico'},`Sacada el ${fecha(f.fecha)}`),
-    h('label',{for:'nota',class:'chico'},'Tu nota'),nota,
-    p?boton('Ir a su página',()=>{hoja.close();mostrar(pagDe(p.id))}):boton('Investigar otra vez',()=>analizar(f)),
-    boton(p?'Me equivoqué, es otra planta':'Ya sé cuál es',()=>indice(q=>pegar(f,q)),'claro'),
-    boton('Borrar esta foto',()=>panel('¿Borrar la foto?',h('img',{class:'foto-grande',src:urlDe(f),alt:''}),h('p',{},'Si la borrás, no se puede recuperar.'),boton('No, dejarla',()=>verFoto(f)),boton('Sí, borrar',async()=>{await borrarFoto(f);alCerrar=()=>mostrar(pos);hoja.close();avisar('Foto borrada')},'no')),'no'));
-}
-
-/* ---------- sacar foto y reconocer ---------- */
+/* ---------- registrar: foto e identificación ---------- */
 let w,nMsg=0;const espera=new Map();
 function ia(vistas){
   if(!w){w=new Worker('worker.js');w.onmessage=({data})=>{const e=espera.get(data.n);espera.delete(data.n);data.error?e.mal(new Error(data.error)):e.ok(data.ok)};
@@ -165,11 +188,10 @@ function ia(vistas){
   return new Promise((ok,mal)=>{const n=++nMsg;espera.set(n,{ok,mal});w.postMessage({n,vistas},vistas?vistas.map(v=>v.buffer):[])});
 }
 function pedirFoto(){
-  alCerrar=()=>mostrar(pos);
-  panel('Sacá una foto',h('p',{},'Para que salga bien:'),
-    h('ul',{css:{'padding-left':'20px','margin':'6px 0 10px'}},['Acercate a una hoja, una flor o un fruto.','Que haya buena luz y que no salga movida.','Una sola planta por foto.'].map(t=>h('li',{},t))),
-    h('div',{class:'ojo'},dib('ojo'),h('span',{},'No arranques, no toques y no pruebes plantas que no conocés. ¡Alcanza con la foto!')),
-    boton('Abrir la cámara',()=>$('#camara').click(),'si','camara'),boton('Elegir una foto que ya tengo',()=>$('#galeria').click(),'claro','galeria'));
+  alCerrar=null;
+  panel('Registrar una planta',h('ul',{},['Acercate a una hoja, una flor o un fruto.','Buscá luz pareja y mantené firme el teléfono.','Encuadrá una sola especie.'].map(t=>h('li',{},t))),
+    boton('Abrir la cámara',()=>$('#camara').click(),'si','camara'),boton('Usar una foto guardada',()=>$('#galeria').click(),'claro','galeria'),
+    h('div',{class:'ojo'},dib('ojo'),h('span',{},'Regla de todo naturalista: no tocar, arrancar ni probar una especie que todavía no identificaste.')));
 }
 const lienzo=(im,W,H,sx=0,sy=0,sw=im.width,sh=im.height)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(im,sx,sy,sw,sh,0,0,W,H);return c};
 const achicar=(im,m)=>{const k=Math.min(1,m/Math.max(im.width,im.height));return lienzo(im,Math.round(im.width*k),Math.round(im.height*k))};
@@ -179,47 +201,49 @@ function vistas(c){const s=achicar(c,500),m=Math.min(s.width,s.height)*.75,px=k=
 async function llego(e){
   const a=e.target.files[0];e.target.value='';if(!a)return;
   try{const c=await leer(a),b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
-    const f={id:crypto.randomUUID?.()||String(Date.now()+Math.random()),planta:null,fecha:Date.now(),nota:'',datos:await b.arrayBuffer()};
+    const f={id:crypto.randomUUID?.()||String(Date.now()+Math.random()),planta:null,fecha:Date.now(),nota:'',obs:'',datos:await b.arrayBuffer()};
     await analizar(f)}
   catch(err){console.error(err);panel('No pude abrir la foto',h('p',{},'Probá sacarla de nuevo o elegir otra.'),boton('Probar otra vez',pedirFoto))}
 }
 $('#camara').addEventListener('change',llego);$('#galeria').addEventListener('change',llego);
 let turno=0;
+const enAlbum=f=>fotos.some(x=>x.id===f.id);
 async function analizar(f){
-  const yo=++turno;alCerrar=()=>{turno++;return fotos.some(x=>x.id===f.id)?mostrar(pos):misterio(f)};
-  panel('Mirando tu planta…',h('div',{class:'mirando'},h('img',{class:'foto-grande',src:urlDe(f),alt:'Tu foto'})),h('p',{},'Estoy comparando hojas, flores y colores. La primera vez tarda un poquito más.'));
+  const yo=++turno;alCerrar=()=>{turno++;if(!enAlbum(f))misterio(f)};
+  panel('Analizando la muestra',h('div',{class:'mirando'},h('img',{class:'grande',src:urlDe(f),alt:'Tu foto'})),h('p',{},`Comparando la imagen con ${PLANTAS.length} especies. La primera vez demora un poco más.`));
   let r;try{const c=await leer(new Blob([f.datos],{type:'image/jpeg'}));r=await ia(vistas(c))}
   catch(err){console.error(err);if(yo!==turno)return;
-    return panel('No pude reconocerla',h('p',{},'La primera vez hace falta internet para bajar el reconocedor. Si querés, guardá la foto y la investigamos después.'),boton('Probar otra vez',()=>analizar(f)),boton('Guardar como misterio',()=>misterio(f),'claro'))}
+    return panel('El análisis falló',h('p',{},'La primera vez hace falta internet para descargar el identificador. Podés guardar la foto y analizarla más tarde.'),boton('Intentar otra vez',()=>analizar(f)),boton('Guardar sin identificar',()=>misterio(f),'claro'))}
   if(yo===turno)resultado(f,r);
 }
+const pc=x=>x>.99?'99 %':x<.01?'menos de 1 %':Math.round(x*100)+' %';
 function resultado(f,r){
-  const no=r.filter(x=>x.id.startsWith('_no')).reduce((a,x)=>a+x.p,0),otra=r.find(x=>x.id==='_otras')?.p||0;
-  const cs=r.filter(x=>POR[x.id]),a=cs[0],riesgo=cs.find(x=>POR[x.id].pel===2&&x.p>=.08);
+  const no=r.find(x=>x.id==='_no')?.p||0,otra=r.find(x=>x.id==='_otras')?.p||0;
+  const cs=r.filter(x=>POR[x.id]),a=cs[0],riesgo=cs.find(x=>POR[x.id].pel===2&&x.p>=.04);
+  const foto=h('img',{class:'grande',src:urlDe(f),alt:'Tu foto'});
   const cartel=riesgo&&h('div',{class:'ojo fuerte'},dib('ojo'),h('span',{},`Podría ser ${POR[riesgo.id].nom.toLowerCase()}. ${POR[riesgo.id].aviso}`));
-  const fin=[boton('No es ninguna de estas',()=>misterio(f),'claro'),h('p',{class:'chico',css:{'margin-top':'12px'}},'La IA se puede equivocar. Nunca comas una planta porque lo diga el libro: preguntale a un adulto.')];
-  const lista=l=>l.map(x=>{const p=POR[x.id];return h('button',{class:'cand',onclick:()=>pegar(f,p)},h('img',{src:ref(p),alt:''}),h('span',{},h('b',{},p.nom),p.hoja))});
-  if(no>.5){if(!fotos.some(x=>x.id===f.id))alCerrar=()=>mostrar(pos);return panel('¿Es una planta?',h('img',{class:'foto-grande',src:urlDe(f),alt:'Tu foto'}),h('p',{},'Me parece que acá no hay una planta, o está muy lejos. Acercate a una hoja o una flor.'),boton('Sacar otra foto',pedirFoto,'si','camara'),boton('Sí es una planta: ver opciones',()=>{alCerrar=()=>fotos.some(x=>x.id===f.id)?mostrar(pos):misterio(f);resultado(f,cs)},'claro'))}
+  const fin=[boton('Ninguna coincide: guardar sin identificar',()=>misterio(f),'claro'),h('p',{class:'chico'},'El identificador puede equivocarse. Nunca uses este resultado para decidir si una planta se puede tocar o comer.')];
+  const lista=l=>l.map(x=>{const p=POR[x.id];return h('button',{class:'cand',onclick:()=>pegar(f,p)},h('b',{},p.nom),h('span',{class:'porc'},pc(x.p)),h('span',{},`Hojas: ${p.hoja.toLowerCase()}. Flor: ${p.flor.toLowerCase()}.`))});
+  if(no>.5){if(!enAlbum(f))alCerrar=null;return panel('No detecto una planta',foto,h('p',{},'Puede estar muy lejos o fuera de foco. Acercate a una hoja o a una flor.'),boton('Sacar otra foto',pedirFoto,'si','camara'),boton('Es una planta: ver opciones',()=>{alCerrar=()=>{if(!enAlbum(f))misterio(f)};resultado(f,cs)},'claro'))}
   if(a.p>=UMBRAL&&a.p>otra){
     const p=POR[a.id];
-    return panel(a.p>.85?'¡La reconocí!':'Creo que es…',h('p',{class:'resultado',css:{color:CAPS[p.cap][1],'font-family':'Titulo'}},p.nom),
-      h('div',{class:'pareja'},h('figure',{},h('img',{src:urlDe(f),alt:'Tu foto'}),'Tu foto'),h('figure',{},h('img',{src:ref(p),alt:'Foto de ejemplo'}),'La del libro')),
-      cartel||ojo(p),h('p',{},'Compará bien las hojas. ¿Son iguales?'),boton('¡Sí! Pegarla en mi libro',()=>pegar(f,p),'si'),
-      h('h3',{},'¿No se parece? También podría ser:'),lista(cs.slice(1,4)),fin);
+    return panel(p.nom,foto,h('p',{},h('i',{lang:'la'},p.cien),`, familia ${p.fam}. Certeza estimada: `,h('span',{class:'porc'},pc(a.p))),cartel||ojo(p),
+      h('h3',{},'Verificá antes de registrar'),h('dl',{class:'tabla'},[['Hojas',p.hoja],['Flor',p.flor],['Fruto',p.fruto]].flatMap(([t,v])=>[h('dt',{},t),h('dd',{},v)])),
+      boton('Coincide: agregar a mi álbum',()=>pegar(f,p),'si'),h('h3',{},'Otras posibilidades'),lista(cs.slice(1,4)),fin);
   }
-  panel('No estoy seguro',h('img',{class:'foto-grande',src:urlDe(f),alt:'Tu foto',css:{'max-height':'28dvh'}}),cartel,
-    h('p',{},otra>.4?'Puede ser una planta que no está en el libro. Fijate si es alguna de estas:':'¡Ayudame, detective! ¿A cuál se parece más?'),lista(cs.slice(0,4)),boton('Sacar otra foto más de cerca',pedirFoto,'','camara'),fin);
+  panel('Identificación dudosa',foto,cartel,h('p',{},otra>.4?'Es probable que esta especie no figure en la enciclopedia. Estas son las más parecidas:':'Compará tu muestra con estas descripciones y decidí cuál coincide.'),lista(cs.slice(0,4)),boton('Sacar otra foto, más de cerca',pedirFoto,'','camara'),fin);
 }
-async function guardarSeguro(f){try{await guardarFoto(f);return true}catch(e){console.error(e);avisar('No hay lugar para guardar la foto. Pedile ayuda a un grande.');return false}}
-async function pegar(f,p){const nueva=!mias(p.id).length;f.planta=p.id;if(!await guardarSeguro(f))return;alCerrar=null;turno++;hoja.close();mostrar(pagDe(p.id));avisar(nueva?`¡Planta nueva! Ya tenés ${encontradas()}.`:'¡Foto pegada!')}
-async function misterio(f){f.planta=null;if(!await guardarSeguro(f))return;alCerrar=null;turno++;hoja.close();mostrar(pos);avisar('Guardada en Mis fotos, como planta misterio')}
+async function guardarSeguro(f){try{await guardarFoto(f);return true}catch(e){console.error(e);avisar('No hay espacio para guardar. Pedile ayuda a un adulto.');return false}}
+async function pegar(f,p){const nueva=!mias(p.id).length;f.planta=p.id;if(!await guardarSeguro(f))return;alCerrar=null;turno++;hoja.close();ir('album/'+f.id);avisar(nueva?`Especie nueva. Llevás ${encontradas()}.`:'Hallazgo agregado')}
+async function misterio(f){f.planta=null;if(!await guardarSeguro(f))return;alCerrar=null;turno++;if(hoja.open)hoja.close();ir('album/'+f.id);avisar('Guardada sin identificar')}
+$('#camara').addEventListener('change',llego);$('#galeria').addEventListener('change',llego);
 
-/* ---------- para los grandes ---------- */
+/* ---------- copias y ayuda ---------- */
 const b64=buf=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(new Blob([buf]))});
 async function exportar(){
-  const partes=[`{"libro":1,"nombre":${JSON.stringify(guardado.leer('nombre'))},"grado":${JSON.stringify(guardado.leer('grado'))},"fotos":[`];
+  const partes=[`{"libro":1,"nombre":${JSON.stringify(guardado.leer('nombre'))},"fotos":[`];
   for(const[i,f]of fotos.entries())partes.push((i?',':'')+JSON.stringify({...f,datos:await b64(f.datos)}));
-  partes.push(']}');const n=`libro-de-plantas-${new Date().toISOString().slice(0,10)}.json`,a=new File(partes,n,{type:'application/json'});
+  partes.push(']}');const n=`expedicion-${new Date().toISOString().slice(0,10)}.json`,a=new File(partes,n,{type:'application/json'});
   if(navigator.canShare?.({files:[a]})){try{return await navigator.share({files:[a]})}catch(e){if(e.name==='AbortError')return}}
   const u=URL.createObjectURL(a);h('a',{href:u,download:n}).click();setTimeout(()=>URL.revokeObjectURL(u),6e4);
 }
@@ -227,33 +251,32 @@ $('#copia').addEventListener('change',async e=>{
   const a=e.target.files[0];e.target.value='';if(!a)return;
   try{const d=JSON.parse(await a.text());if(d.libro!==1||!Array.isArray(d.fotos))throw 0;let n=0;
     for(const f of d.fotos){if(typeof f.datos!=='string'||typeof f.id!=='string'||fotos.some(x=>x.id===f.id))continue;
-      await guardarFoto({id:f.id,planta:POR[f.planta]?f.planta:null,fecha:+f.fecha||Date.now(),nota:String(f.nota||'').slice(0,40),datos:Uint8Array.from(atob(f.datos),c=>c.charCodeAt(0)).buffer});n++}
-    for(const k of['nombre','grado'])if(!guardado.leer(k)&&d[k])guardado.poner(k,String(d[k]).slice(0,30));
-    hoja.close();mostrar(pos);avisar(n===1?"Listo: 1 foto recuperada":`Listo: ${n} fotos recuperadas`)}
-  catch(err){console.error(err);avisar('Ese archivo no es una copia del libro')}
+      await guardarFoto({id:f.id,planta:POR[f.planta]?f.planta:null,fecha:+f.fecha||Date.now(),nota:String(f.nota||'').slice(0,60),obs:String(f.obs||'').slice(0,600),datos:Uint8Array.from(atob(f.datos),c=>c.charCodeAt(0)).buffer});n++}
+    for(const k of['nombre'])if(!guardado.leer(k)&&d[k])guardado.poner(k,String(d[k]).slice(0,30));
+    hoja.close();pintar();avisar(n===1?"Listo: 1 foto recuperada":`Listo: ${n} fotos recuperadas`)}
+  catch(err){console.error(err);avisar('Ese archivo no es una copia del cuaderno')}
 });
 let bajada={hecho:0,total:0,error:false};
-const textoBajada=()=>bajada.error?'Falta bajar una parte. Abrí el libro con internet para completarlo.':!bajada.total?'Preparando…':bajada.hecho<bajada.total?`Guardando el libro en el teléfono: ${Math.round(100*bajada.hecho/bajada.total)} %. No lo cierres todavía.`:'Listo: el libro funciona sin internet.';
+const textoBajada=()=>bajada.error?'Falta descargar una parte. Abrí el cuaderno con internet para completarla.':!bajada.total?'Preparando…':bajada.hecho<bajada.total?`Descargando: ${Math.round(100*bajada.hecho/bajada.total)} %. No lo cierres todavía.`:'Listo: el cuaderno funciona sin internet.';
 function adultos(){
   const instalada=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
-  panel('Para los grandes',h('h3',{},'Sin internet'),h('p',{id:'bajada'},textoBajada()),
+  panel('Copias y ayuda',h('h3',{},'Uso sin internet'),h('p',{id:'bajada'},textoBajada()),
     !instalada&&h('p',{},'Para instalarlo: en Android, menú de Chrome → «Agregar a la pantalla principal». En iPhone, Safari → Compartir → «Agregar a inicio».'),
-    h('h3',{},'Copia de las fotos'),h('p',{},'Las fotos y notas viven solo en este teléfono: no se suben a ningún lado. Si se borra la app o se rompe el teléfono, se pierden. Guardá una copia cada tanto.'),
+    h('h3',{},'Copia del álbum'),h('p',{},'Las fotos y notas están solo en este teléfono: no se suben a ningún lado. Si se borra la app o se rompe el teléfono, se pierden.'),
     boton('Guardar una copia',exportar),boton('Recuperar una copia',()=>$('#copia').click(),'claro'),
-    h('h3',{},'Sobre el reconocimiento'),h('p',{},`${PRECISION} Puede equivocarse. No sirve para decidir si una planta es comestible, medicinal o segura.`),
-    h('p',{},'Ante un contacto o ingesta de una planta peligrosa, en Argentina: SAME 107 o Centro Nacional de Intoxicaciones 0800-333-0160.'),
-    h('h3',{},'Créditos'),h('p',{class:'chico'},'Encoder: MobileNetV4-Hybrid-M de Pl@ntNet (Apache 2.0), con una capa final entrenada para este libro con fotos de iNaturalist. Fotos de ejemplo, recortadas o achicadas:'),
-    h('ul',{class:'creditos'},PLANTAS.map(p=>h('li',{},`${p.nom}: ${CREDITOS[p.id].att}`))));
+    h('h3',{},'Sobre el identificador'),h('p',{},`${PRECISION} No sirve para decidir si una planta es comestible, medicinal o segura.`),
+    h('p',{},'Ante contacto o ingesta de una planta peligrosa, en Argentina: emergencias 107 o Centro Nacional de Intoxicaciones 0800-333-0160.'),
+    h('h3',{},'Créditos'),h('p',{class:'chico'},'Identificador: MobileNetV4-Hybrid-M de Pl@ntNet (Apache 2.0), con una capa final entrenada para este cuaderno con fotos Creative Commons de la comunidad de iNaturalist. Tipografías: Alegreya, Alegreya Sans y Playwrite Argentina (OFL).'));
 }
 async function sinInternet(){
   if(!('serviceWorker'in navigator)||!isSecureContext)return;
   try{
+    const tenia=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tenia&&!hoja.open&&!location.hash)location.reload()});
     await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
     const {pesados,cache}=await(await fetch('archivos.json')).json(),c=await caches.open(cache);bajada.total=pesados.length;
     const cola=[...pesados];await Promise.all([1,2,3].map(async()=>{let u;while((u=cola.shift())){if(!await c.match(u)){const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error(u);await c.put(u,r)}bajada.hecho++;const t=$('#bajada');if(t)t.textContent=textoBajada()}}));
   }catch(e){console.warn(e);bajada.error=true}
 }
 
-$('#b-atras').onclick=()=>hojear(-1);$('#b-sig').onclick=()=>hojear(1);$('#b-indice').onclick=()=>indice();$('#b-album').onclick=()=>album();$('#b-foto').onclick=pedirFoto;
-addEventListener('keydown',e=>{if(hoja.open||e.target.matches('input'))return;if(e.key==='ArrowRight')hojear(1);if(e.key==='ArrowLeft')hojear(-1)});
-(async()=>{try{await abrirBD()}catch(e){console.error(e);avisar('Este navegador no deja guardar fotos (¿modo incógnito?)')}mostrar(+guardado.leer('pag',0)||0);sinInternet()})();
+addEventListener('keydown',e=>{if(hoja.open||!act||e.target.matches('input,textarea'))return;if(e.key==='ArrowRight')hojear(1);if(e.key==='ArrowLeft')hojear(-1)});
+(async()=>{try{await abrirBD()}catch(e){console.error(e);avisar('Este navegador no permite guardar fotos (¿modo incógnito?)')}pintar();sinInternet()})();

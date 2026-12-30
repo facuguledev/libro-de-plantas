@@ -3,26 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mi libro de plantas</title>
-<meta name="description" content="Una enciclopedia de plantas de Buenos Aires para completar con tus fotos.">
-<meta name="theme-color" content="#173f8a">
+<title>Cuaderno de expedición</title>
+<meta name="description" content="Flora de Buenos Aires: registrá las plantas que encuentres y estudialas en la enciclopedia.">
+<meta name="theme-color" content="#1c352b">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mis plantas">
+<meta name="apple-mobile-web-app-title" content="Expedición">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/192.png">
 <link rel="apple-touch-icon" href="iconos/180.png">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<main id="libro" aria-live="off"></main>
-<nav id="barra" aria-label="Moverse por el libro">
-  <button id="b-atras" aria-label="Página anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <button id="b-indice"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Índice</span></button>
-  <button id="b-foto" aria-label="Sacar una foto a una planta"><svg viewBox="0 0 24 24"><path d="M3 8.5h4L9 5.5h6l2 3h4v11H3z"/><circle cx="12" cy="13.5" r="3.6"/></svg></button>
-  <button id="b-album"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 16l5-5 4 4 2-2 5 5"/></svg><span>Mis fotos</span></button>
-  <button id="b-sig" aria-label="Página siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-</nav>
-<dialog id="hoja" aria-label="Panel"></dialog>
+<header id="tope" hidden>
+  <button id="volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Volver</button>
+  <span id="donde"></span>
+</header>
+<main id="vista"></main>
+<dialog id="hoja"></dialog>
 <input id="camara" type="file" accept="image/*" capture="environment" hidden>
 <input id="galeria" type="file" accept="image/*" hidden>
 <input id="copia" type="file" accept=".json,application/json" hidden>
