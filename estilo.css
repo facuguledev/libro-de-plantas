@@ -240,3 +240,7 @@ dialog[open]::backdrop{animation:aparecer .35s}
 .refe figcaption{padding:6px 20px 0;font-size:.9rem;line-height:1.25;color:var(--gris);overflow-wrap:anywhere}
 .enci .fila{grid-template-columns:52px 1fr 64px}
 .enci .fila img{width:64px;height:64px}
+/* hoja de herbario de una especie que falta */
+.foto.vacia>div{display:grid;place-content:center;justify-items:center;gap:6px;height:min(200px,28dvh);border:2px dashed var(--tan);background:#f3ecd0;color:var(--gris)}
+.foto.vacia .sil{width:76px;height:76px;color:var(--tan);opacity:.5}
+.enblanco p{border-bottom:1px solid var(--linea);padding-bottom:6px}
