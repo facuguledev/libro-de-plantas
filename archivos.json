@@ -1,1 +1,1 @@
-{"cache":"libro-pesado-9363fb5fe5","pesados":["modelo/capa.bin","modelo/capa.json","modelo/encoder.onnx","vendor/ort-wasm-simd-threaded.wasm"]}
+{"cache":"libro-pesado-17506703b3","pesados":["modelo/capa.bin","modelo/capa.json","modelo/encoder.onnx","vendor/ort-wasm-simd-threaded.wasm"]}

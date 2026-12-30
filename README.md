@@ -1,6 +1,6 @@
 # Explorador botánico
 
-Enciclopedia de 196 plantas de Buenos Aires y álbum para registrar las que uno encuentra, con sus propias fotos. Funciona en el celular, sin internet después de la primera carga, y las fotos nunca salen del teléfono.
+Enciclopedia de 450 plantas que crecen en la Argentina, nativas y de todo el mundo, y álbum para registrar las que uno encuentra, con sus propias fotos. Funciona en el celular, sin internet después de la primera carga, y las fotos nunca salen del teléfono.
 
 El reconocimiento puede equivocarse: no sirve para decidir si una planta es comestible o segura.
 
