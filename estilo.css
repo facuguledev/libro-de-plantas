@@ -88,8 +88,6 @@ i,.cient{font-family:Italica,Georgia,serif;font-style:italic}
 .tabla dd{margin:0}
 .ficha h3{font-size:1.35rem;margin-bottom:3px}
 .ficha .ciencia p{font-size:1.2rem;line-height:1.52}
-.consigna{background:var(--verde);color:#fff;padding:16px 18px;border-radius:8px}
-.consigna h3{color:var(--polen)}
 .ojo{display:flex;gap:12px;border:2px solid var(--tan);border-radius:8px;padding:12px 14px;background:#fff}
 .ojo svg{color:var(--corteza);margin-top:2px}
 .ojo.fuerte{background:var(--veneno);border-color:var(--veneno);color:#fff;font-weight:700}

@@ -137,7 +137,7 @@ function paginaHallazgo(f){
       h('dl',{},[['N.º',nroH(f)],['Fecha',fechaH(f.fecha)],['Familia',p?p.fam:'Sin determinar']].map(([a,v])=>h('div',{},h('dt',{},a),h('dd',{},v)))),
       h('label',{class:'campo'},'Lugar',h('input',{value:f.nota||'',maxlength:60,autocomplete:'off',onchange:guarda('nota')})),
       h('label',{class:'campo'},'Ambiente',amb),h('label',{class:'campo'},'Observaciones',area)),
-    p?[h('div',{class:'consigna'},h('h3',{},'Consigna de campo'),h('p',{},p.campo)),h('button',{class:'boton',onclick:()=>ir('ficha/'+p.id)},`Leer la ficha N.º ${nro(p.n)}`)]
+    p?h('button',{class:'boton',onclick:()=>ir('ficha/'+p.id)},`Leer la ficha N.º ${nro(p.n)}`)
       :h('button',{class:'boton',onclick:()=>analizar(f)},'Volver a analizar'),
     h('button',{class:'enlace',onclick:()=>opciones(f)},p?'Corregir o borrar':'Identificar a mano o borrar'));
 }
@@ -153,7 +153,7 @@ function elegir(f){
 
 /* ---------- enciclopedia: base de datos con buscador ---------- */
 const llano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-for(const p of PLANTAS){const pl=t=>' '+llano(t).replace(/[^a-z0-9]+/g,' ');p.b0=pl(p.nom);p.b1=pl(`${p.nom}, ${p.otros}, ${p.cien}, ${p.mas}`);p.b2=pl([p.fam,p.de,p.lugar,p.epoca,p.hoja,p.flor,p.fruto,p.nombre,p.ciencia,p.campo,p.aviso,p.pel===2?'venenosa veneno':p.pel?'tóxica irritante':''].join(' '))}
+for(const p of PLANTAS){const pl=t=>' '+llano(t).replace(/[^a-z0-9]+/g,' ');p.b0=pl(p.nom);p.b1=pl(`${p.nom}, ${p.otros}, ${p.cien}, ${p.mas}`);p.b2=pl([p.fam,p.de,p.lugar,p.epoca,p.hoja,p.flor,p.fruto,p.nombre,p.ciencia,p.aviso,p.pel===2?'venenosa veneno':p.pel?'tóxica irritante':''].join(' '))}
 /** Todas las palabras deben aparecer; primero las que coinciden en el nombre. */
 function buscarPlantas(q,lista=PLANTAS){
   const ws=llano(q).split(/[^a-z0-9]+/).filter(Boolean);if(!ws.length)return lista;const n=/^\d+$/.test(q.trim())?+q:0;
@@ -205,7 +205,6 @@ function ficha(p){
     h('dl',{class:'tabla'},[['Familia',p.fam],['Origen',`${ORI[p.ori]} (${p.de})`],['Altura',p.alto],['Floración',p.epoca],['Dónde buscarla',p.lugar]].flatMap(([a,v])=>[h('dt',{},a),h('dd',{},marcar(v))])),
     h('section',{class:'ciencia'},h('h3',{},'Lo que se sabe'),h('p',{},marcar(p.ciencia))),
     sec('Hojas',p.hoja+'.'),sec('Flor',p.flor+'.'),sec('Fruto',p.fruto+'.'),sec('El nombre',p.nombre),
-    h('div',{class:'consigna'},h('h3',{},'Consigna de campo'),h('p',{},marcar(p.campo))),
     p.pel===1&&ojo(p,marcar),
     !!usados.size&&h('section',{},h('h3',{},'Términos de esta ficha'),defs(GLOS.filter(g=>usados.has(g)))));
 }
