@@ -140,7 +140,7 @@ function entrada(pags,cambio){
   const ind=armar(1),cub=h('div',{class:'cub'},h('div',{},tapaAlbum()),h('div',{class:'guarda'})),
     libro=h('div',{class:'libro3d'},['sombra','contratapa','lomo','canto der','canto inf'].map(c=>h('div',{class:c})),ind,cub),
     escena=h('div',{class:'escena'},libro);
-  let hecho=false;const fin=()=>{if(hecho)return;hecho=true;if(escena.parentNode!==vista)return;vista.replaceChildren(act=ind);ocupado=false;cambio()};
+  let hecho=false;const fin=()=>{if(hecho)return;hecho=true;if(escena.parentNode!==vista)return;ind.classList.add('asoma');vista.replaceChildren(act=ind);ocupado=false;cambio()};
   escena.addEventListener('click',fin);vista.replaceChildren(escena);
   const z=libro.animate([{transform:'translateZ(-1500px) rotateX(50deg) rotateZ(46deg)',easing:'linear'},{offset:.26,transform:'translateZ(-1400px) rotateX(48deg) rotateZ(39deg)',easing:'cubic-bezier(.6,0,.25,1)'},{transform:'translateZ(0px) rotateX(0deg) rotateZ(0deg)'}],{duration:2200,fill:'both'}),
     t=cub.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-180deg)'}],{duration:1250,delay:1450,easing:'cubic-bezier(.45,0,.3,1)',fill:'both'});
@@ -153,55 +153,59 @@ async function entradaMagica(pags,cambio,f){
     libro=h('div',{class:'libro3d'},['sombra','contratapa','lomo','canto der','canto inf'].map(c=>h('div',{class:c})),ind,luz,cub),
     escena=h('div',{class:'escena magica'},h('div',{class:'rayos'}),h('div',{class:'rayos dos'}),libro);
   vista.replaceChildren(escena);Magia.abrir();
-  const W=vista.clientWidth,H=vista.clientHeight,o={duration:3000,fill:'both'};let t=0;
+  const W=vista.clientWidth,H=vista.clientHeight,yc=vista.offsetTop+H/2,o={duration:2600,fill:'both'};let t=0;
   const an=[libro.animate([{transform:`translate3d(0px,${H*1.5}px,-1900px) rotateX(72deg) rotateY(-50deg) rotateZ(-210deg)`,easing:'cubic-bezier(.15,.75,.35,1)'},
       {offset:.42,transform:'translate3d(0px,0px,-1150px) rotateX(36deg) rotateY(0deg) rotateZ(-13deg)',easing:'ease-in-out'},
       {offset:.68,transform:'translate3d(0px,-30px,-1000px) rotateX(27deg) rotateY(0deg) rotateZ(5deg)',easing:'cubic-bezier(.6,0,.3,1)'},
       {transform:'translate3d(0px,0px,0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)'}],o),
-    cub.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-180deg)'}],{duration:1150,delay:1500,easing:'cubic-bezier(.45,0,.3,1)',fill:'both'}),
+    cub.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-180deg)'}],{duration:1000,delay:1250,easing:'cubic-bezier(.45,0,.3,1)',fill:'both'}),
     luz.animate([{opacity:0},{offset:.45,opacity:0},{offset:.66,opacity:1},{opacity:0}],o)];
   Magia.espiral(26);
   let fuente=false;Magia.emitir(dt=>{t+=dt;if(Math.random()<dt*34)Magia.poner('chispa',{x:Magia.az(0,W),y:H*Magia.az(.3,1.1),vx:Magia.az(-14,14),vy:Magia.az(-130,-40),g:-30,r:Magia.az(3,10),s:Magia.az(0,9),v:Magia.az(1,2)});
-    if(!fuente&&t>1.75){fuente=true;Magia.estallar(W/2,H*.55,14,.75)}});
-  await Magia.hasta(Promise.race([Promise.all(an.map(x=>x.finished)).catch(()=>{}),pausa(3600)]));
+    if(!fuente&&t>1.5){fuente=true;Magia.estallar(W/2,yc,14,.75)}});
+  await Magia.hasta(Promise.race([Promise.all(an.map(x=>x.finished)).catch(()=>{}),pausa(3200)]));
   if(escena.parentNode!==vista)return contar();
-  Magia.emitir(null);Magia.poner('fogonazo',{x:W/2,y:H/2,r:Math.max(W,H),g:.85,v:.5});
-  vista.replaceChildren(act=ind);an.forEach(x=>x.cancel());luz.remove();ocupado=false;cambio();llegar(f,150);
+  Magia.emitir(null);Magia.poner('fogonazo',{x:W/2,y:yc,r:Math.max(W,H),g:.85,v:.5});
+  ind.classList.add('asoma');vista.replaceChildren(act=ind);an.forEach(x=>x.cancel());luz.remove();ocupado=false;cambio();llegar(f,60);
 }
-/** La foto flota en el aire, gira y cae en su recuadro; al pegarse estallan las estrellas. */
+/** La foto aparece en el centro exacto de la pantalla, donde está la luz, y de ahí cae en su recuadro. */
 async function pegarConMagia(s){
-  const caja=Magia.abrir(),yo=act,m=s.parentNode.getBoundingClientRect(),c=caja.getBoundingClientRect(),w=m.width+6,al=m.height+6,x=m.left-c.left-3,y=m.top-c.top-3,
-    fig=s.cloneNode(true),vuelo=h('div',{class:'vuelo',style:`left:${x}px;top:${y}px;width:${w}px;height:${al}px`},fig,h('div',{class:'brillo'})),
-    k=Math.min(c.width*.6/w,c.height*.42/al),dx=c.width/2-x-w/2,dy=c.height*.44-y-al/2,g=[...s.closest('ul').children].indexOf(s.closest('li'))%2?1.4:-1.2;
-  fig.classList.remove('por-pegar','pegando');fig.tabIndex=-1;caja.append(vuelo);
-  const pose=(a,b,z,ry,rz,e)=>`perspective(900px) translate3d(${a}px,${b}px,0px) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${e})`,
-    fin=pose(0,0,0,0,g,1),sigue=()=>{const r=vuelo.getBoundingClientRect();return[r.left+r.width/2-c.left,r.top+r.height/2-c.top]};
-  Magia.seguir(sigue);Magia.luz(1,1);Magia.emitir((dt,X,Y)=>{if(Math.random()<dt*60)Magia.polvo(X+Magia.az(-60,60),Y+Magia.az(-70,70),1,90,10)});
-  const an=vuelo.animate([{opacity:0,transform:pose(dx,dy+c.height*.35,0,-400,-20,k*.25),easing:'cubic-bezier(.15,.8,.3,1)'},{offset:.12,opacity:1},
-    {offset:.5,opacity:1,transform:pose(dx,dy,0,0,3,k),easing:'ease-in-out'},{offset:.76,opacity:1,transform:pose(dx,dy-14,0,0,-4,k*1.07),easing:'cubic-bezier(.7,0,.9,.5)'},{opacity:1,transform:fin}],{duration:1900,fill:'both'});
-  let salto=await Magia.hasta(Promise.race([an.finished.catch(()=>{}),pausa(2600)]));
-  if(act!==yo)return;
-  an.cancel();vuelo.style.transform=fin;contar();
+  const caja=Magia.abrir(),yo=act,m=s.parentNode.getBoundingClientRect(),c=caja.getBoundingClientRect(),w=m.width+6,al=m.height+6,
+    k=Math.min(c.width*.66/w,c.height*.46/al),G=w*k,A=al*k,cx=c.width/2,cy=c.height/2,px=m.left-c.left+m.width/2,py=m.top-c.top+m.height/2,
+    fig=s.cloneNode(true),vuelo=h('div',{class:'vuelo',style:`left:${cx-G/2}px;top:${cy-A/2}px;width:${G}px;height:${A}px`},fig,h('div',{class:'brillo'})),
+    g=[...s.closest('ul').children].indexOf(s.closest('li'))%2?1.4:-1.2,
+    pose=(x,y,ry,rz,e)=>`perspective(900px) translate(${x}px,${y}px) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${e})`,fin=pose(px-cx,py-cy,0,g,1/k),centro=pose(0,0,0,0,1);
+  fig.classList.remove('por-pegar');fig.tabIndex=-1;fig.style.borderWidth=5*k+'px';caja.append(vuelo);
+  Magia.seguir(()=>[cx,cy]);Magia.luz(1,1.1);Magia.poner('fogonazo',{x:cx,y:cy,r:G*1.1,g:.9,v:.6});
+  Magia.emitir((dt,X,Y)=>{if(Math.random()<dt*60)Magia.polvo(X+Magia.az(-G/2,G/2),Y+Magia.az(-A/2,A/2),1,110,11)});
+  const paso=(cuadros,duration,easing)=>{const a=vuelo.animate(cuadros,{duration,easing,fill:'both'});return Magia.hasta(Promise.race([a.finished.catch(()=>{}),pausa(duration+500)]))};
+  let salto=await paso([{opacity:0,transform:pose(0,0,-300,-14,.15)},{offset:.25,opacity:1,transform:pose(0,0,-190,-9,.5)},{opacity:1,transform:centro}],850,'cubic-bezier(.15,.8,.3,1)');if(act!==yo)return;
+  if(salto!=='salto'){salto=await paso([{transform:centro},{transform:pose(0,0,0,-3,1.07)}],480,'ease-in-out');if(act!==yo)return}
   if(salto!=='salto'){
-    Magia.emitir(null);Magia.seguir(()=>[x+w/2,y+al/2]);Magia.luz(.8,1.25);Magia.estallar(x+w/2,y+al/2);navigator.vibrate?.([35,40,20]);vuelo.classList.add('pegada');
+    Sonido.caer();Magia.seguir(()=>{const r=vuelo.getBoundingClientRect();return[r.left+r.width/2-c.left,r.top+r.height/2-c.top]});
+    salto=await paso([{transform:pose(0,0,0,-3,1.07)},{transform:fin}],360,'cubic-bezier(.6,0,.9,.55)');if(act!==yo)return;
+  }
+  vuelo.getAnimations().forEach(a=>a.cancel());vuelo.style.transform=fin;Sonido.pegar();contar();
+  if(salto!=='salto'){
+    Magia.emitir(null);Magia.seguir(()=>[px,py]);Magia.luz(.8,1.25);Magia.estallar(px,py);navigator.vibrate?.([35,40,20]);vuelo.classList.add('pegada');
     vuelo.animate([{transform:fin+' scale(.9)'},{offset:.3,transform:fin+' scale(1.16)'},{offset:.6,transform:fin+' scale(.97)'},{transform:fin}],{duration:520,easing:'ease-out'});
     act.animate([{transform:'none'},{transform:'translate(0,7px) rotate(.5deg)'},{transform:'translate(-4px,-4px) rotate(-.35deg)'},{transform:'translate(2px,2px)'},{transform:'none'}],{duration:380,easing:'ease-out'});
-    salto=await Magia.hasta(pausa(1500));if(act!==yo)return;
-    if(salto!=='salto'){Magia.luz(0,0);await Magia.hasta(pausa(650));if(act!==yo)return}
+    salto=await Magia.hasta(pausa(1400));if(act!==yo)return;
+    if(salto!=='salto'){Magia.luz(0,0);await Magia.hasta(pausa(550));if(act!==yo)return}
   }
   s.classList.remove('por-pegar');Magia.cerrar();
 }
 /** Pasa varias hojas seguidas hasta la página pedida, como al buscar algo en un libro. */
-async function hojearHasta(dest){
+async function hojearHasta(dest,max=4,dur=380,cada=70){
   const n=Math.abs(dest-pos),d=dest>pos?1:-1;
   if(ocupado||giro||!n||!PAGS[dest])return pos===dest;
   if(n===1){await hojear(d);return pos===dest}
-  const k=calmo.matches?1:Math.min(n,6),yo=act,nuevas=[...Array(k-1).keys()].map(i=>armar(pos+d*(i+1)));nuevas.push(armar(dest));
+  const k=calmo.matches?1:Math.min(n,max),yo=act,nuevas=[...Array(k-1).keys()].map(i=>armar(pos+d*(i+1)));nuevas.push(armar(dest));
   ocupado=true;for(const p of nuevas)d>0?vista.prepend(p):vista.append(p);
   const mueven=calmo.matches?[]:d>0?[yo,...nuevas.slice(0,-1)]:nuevas,de=d>0?0:-180,a=d>0?-180:0;
-  const an=mueven.flatMap((p,i)=>{const o={duration:560,delay:i*130,easing:'cubic-bezier(.4,0,.35,1)',fill:'both'};
+  const an=mueven.flatMap((p,i)=>{const o={duration:dur,delay:i*cada,easing:'cubic-bezier(.4,0,.35,1)',fill:'both'};
     return[p.animate([{transform:`rotateY(${de}deg)`},{transform:`rotateY(${a}deg)`}],o),p.lastChild.animate([{opacity:de?1:0},{opacity:a?1:0}],o)]});
-  await Promise.race([Promise.all(an.map(x=>x.finished)).catch(()=>{}),pausa(560+130*k+400)]);
+  await Promise.race([Promise.all(an.map(x=>x.finished)).catch(()=>{}),pausa(dur+cada*k+400)]);
   if(act!==yo)return false;
   act=nuevas.pop();[yo,...nuevas].forEach(p=>p.remove());an.forEach(x=>x.cancel());pos=dest;ocupado=false;alPasar();return true;
 }
@@ -209,7 +213,7 @@ async function hojearHasta(dest){
 async function llegar(f,antes=0){
   const nueva=recien===f.id;recien=null;porPegar=nueva?f.id:null;const yo=act;
   await pausa(antes);if(act!==yo){porPegar=null;return contar()}
-  const ok=await hojearHasta(paginaDe(f));porPegar=null;if(!ok){Magia.cerrar();return contar()}
+  const ok=await(nueva?hojearHasta(paginaDe(f),3,250,55):hojearHasta(paginaDe(f)));porPegar=null;if(!ok){Magia.cerrar();return contar()}
   const mia=act,s=[...act.querySelectorAll('.figu')].find(x=>x.dataset.f===f.id);s?.scrollIntoView({block:'nearest'});
   if(nueva&&s&&!calmo.matches)await pegarConMagia(s);else s?.classList.remove('por-pegar');
   contar();
@@ -437,8 +441,8 @@ function resultado(f,r){
   panel('Identificación dudosa',foto,h('p',{},otra>.4?'Quizá no figure en la enciclopedia. Las más parecidas:':'Compará tu foto con estas descripciones.'),lista(cs.slice(0,4)),h('div',{class:'par'},boton('Otra foto',pedirFoto,'','camara'),boton('Ninguna coincide',()=>misterio(f),'claro')));
 }
 async function guardarSeguro(f){try{await guardarFoto(f);return true}catch(e){console.error(e);avisar('No hay espacio para guardar. Pedile ayuda a un adulto.');return false}}
-async function pegar(f,p){const g=ganadas();const nueva=!mias(p.id).length;f.planta=p.id;if(!await guardarSeguro(f))return;alCerrar=null;turno++;recien=f.id;noticia=()=>premio(g)||avisar(nueva?`Especie nueva. Llevás ${encontradas()}.`:'Hallazgo agregado');hoja.close();ir('album/'+f.id)}
-async function misterio(f){f.planta=null;if(!await guardarSeguro(f))return;alCerrar=null;turno++;recien=f.id;noticia=()=>avisar('Guardada sin identificar');if(hoja.open)hoja.close();ir('album/'+f.id)}
+async function pegar(f,p){Sonido.preparar();const g=ganadas();const nueva=!mias(p.id).length;f.planta=p.id;if(!await guardarSeguro(f))return;alCerrar=null;turno++;recien=f.id;noticia=()=>premio(g)||avisar(nueva?`Especie nueva. Llevás ${encontradas()}.`:'Hallazgo agregado');hoja.close();ir('album/'+f.id)}
+async function misterio(f){Sonido.preparar();f.planta=null;if(!await guardarSeguro(f))return;alCerrar=null;turno++;recien=f.id;noticia=()=>avisar('Guardada sin identificar');if(hoja.open)hoja.close();ir('album/'+f.id)}
 $('#camara').addEventListener('change',llego);$('#galeria').addEventListener('change',llego);
 
 /* ---------- copias y ayuda ---------- */
@@ -485,4 +489,4 @@ async function sinInternet(){
 }
 
 addEventListener('keydown',e=>{if(hoja.open||!act||e.target.matches('input,textarea'))return;if(e.key==='ArrowRight')hojear(1);if(e.key==='ArrowLeft')hojear(-1)});
-(async()=>{try{await abrirBD()}catch(e){console.error(e);avisar('Este navegador no permite guardar fotos (¿modo incógnito?)')}pintar();sinInternet()})();
+(async()=>{try{await abrirBD()}catch(e){console.error(e);avisar('Este navegador no permite guardar fotos (¿modo incógnito?)')}pintar();if(fotos.length)navigator.storage?.persist?.().catch(()=>{});sinInternet()})();

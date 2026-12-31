@@ -316,7 +316,10 @@ button.foto{cursor:zoom-in}
 @keyframes girar{to{transform:rotate(360deg)}}
 .luz{position:absolute;inset:-6%;transform:translateZ(1px);background:radial-gradient(#fffbe0,#ffe27ae6 35%,#ffc93a66 62%,transparent 75%);opacity:0}
 .vuelo{position:absolute;will-change:transform}
-.vuelo .figu{inset:0;width:100%;height:100%;transform:none!important;box-shadow:0 0 26px 6px #ffd95ecc,0 6px 14px #1c1206aa}
+.vuelo .figu{inset:0;width:100%;height:100%;transform:none!important;box-shadow:0 0 60px 14px #ffd95ecc,0 12px 30px #1c1206aa}
+.vuelo .veces{display:none}
+/* la barra de paginas no se ve mientras el album vuela: aparece cuando ya esta abierto */
+.escena .pie{visibility:hidden}.asoma .pie{animation:aparecer .45s .1s backwards}
 .brillo{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .brillo::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 42%,#fffbe0e6 50%,transparent 58%);transform:translateX(-75%)}
 .pegada .brillo::after{animation:barrer .9s .25s ease-in-out both}

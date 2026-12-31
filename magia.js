@@ -60,3 +60,27 @@ const Magia=(()=>{
       this.polvo(X,Y,70,520,13)}
   };
 })();
+
+/* Sonidos hechos por el teléfono en el momento: no hay archivos que bajar. Si algo falla, la escena sigue muda. */
+const Sonido=(()=>{
+  let ctx=null;
+  const seguro=f=>(...a)=>{try{return f(...a)}catch(e){console.warn(e)}};
+  const ruido=c=>{const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b};
+  const nodo=(c,a,...r)=>{r.reduce((x,y)=>(x.connect(y),y),a)};
+  /* campanita: una nota con dos armónicos que se apagan antes */
+  function campana(c,sal,t,f,v,dur){for(const[m,p,q]of[[1,1,1],[2.76,.34,.5],[5.4,.13,.25]]){const o=c.createOscillator(),g=c.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*p,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur*q);nodo(c,o,g,sal);o.start(t);o.stop(t+dur*q+.02)}}
+  function salida(c){const m=c.createGain(),comp=c.createDynamicsCompressor(),eco=c.createDelay(1),re=c.createGain(),tono=c.createBiquadFilter();m.gain.value=.8;comp.threshold.value=-14;eco.delayTime.value=.17;re.gain.value=.34;tono.type='lowpass';tono.frequency.value=4200;nodo(c,m,comp,c.destination);nodo(c,m,eco,tono,re,eco);re.connect(comp);return m}
+  function soplido(c,sal,t){const n=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();n.buffer=ruido(c);b.type='bandpass';b.Q.value=1.1;b.frequency.setValueAtTime(500,t);b.frequency.exponentialRampToValueAtTime(2600,t+.36);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.34,t+.3);g.gain.exponentialRampToValueAtTime(.0001,t+.42);nodo(c,n,b,g,sal);n.start(t);n.stop(t+.45)}
+  function golpe(c,sal,t){
+    const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(52,t+.2);g.gain.setValueAtTime(.95,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);nodo(c,o,g,sal);o.start(t);o.stop(t+.32);
+    const n=c.createBufferSource(),b=c.createBiquadFilter(),h=c.createGain();n.buffer=ruido(c);b.type='lowpass';b.frequency.value=2400;h.gain.setValueAtTime(.5,t);h.gain.exponentialRampToValueAtTime(.0001,t+.07);nodo(c,n,b,h,sal);n.start(t);n.stop(t+.09);
+    [1046.5,1318.5,1568,2093,2637].forEach((f,i)=>campana(c,sal,t+.05+i*.075,f,.2,1.3));
+    for(let i=0;i<12;i++)campana(c,sal,t+.5+i*.085+Math.random()*.05,[2093,2349,2637,3136,3520,4186][Math.random()*6|0],.055*(1-i/15),.6);
+  }
+  let sal=null;
+  return{golpe,soplido,salida,
+    /** Los teléfonos solo dejan sonar si se prepara dentro de un toque. */
+    preparar:seguro(()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!ctx){ctx=new C();sal=salida(ctx)}if(ctx.state!=='running')ctx.resume?.()?.catch?.(()=>{})}),
+    caer:seguro(()=>{if(ctx?.state==='running')soplido(ctx,sal,ctx.currentTime+.01)}),
+    pegar:seguro(()=>{if(ctx?.state==='running')golpe(ctx,sal,ctx.currentTime+.005)})};
+})();
