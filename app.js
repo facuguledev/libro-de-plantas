@@ -55,7 +55,7 @@ function ir(a){pasos++;if(location.hash==='#'+a)pintar();else location.hash=a}
 $('#volver').onclick=()=>{if(pasos>0){pasos-=2;history.back()}else location.replace(location.hash.startsWith('#ficha/')?'#enciclopedia':'#')};
 addEventListener('hashchange',()=>{if(hoja.open){alCerrar=null;hoja.close()}pintar()});
 function pintar(){
-  Magia.cerrar();giro=null;ocupado=false;toque=null;pasos=Math.max(0,pasos);
+  Magia.cerrar();Sonido.callar();giro=null;ocupado=false;toque=null;pasos=Math.max(0,pasos);
   const[q,a]=decodeURIComponent(location.hash.slice(1)).split('/');
   vista.className='';vista.scrollTop=0;act=null;$('#tope').hidden=!q;$('#donde').textContent='';
   if(q==='album')verAlbum(a);else if(q==='enciclopedia')verEnci();else if(q==='ficha'&&POR[a])verFicha(a);else if(q==='glosario')verGlosario();else if(q==='insignias')verInsignias();else if(q==='guia')verGuia();else verPortada();
@@ -161,7 +161,7 @@ async function entradaMagica(pags,cambio,f){
       {transform:'translate3d(0px,0px,0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)'}],o),
     cub.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-180deg)'}],{duration:1000,delay:1250,easing:'cubic-bezier(.45,0,.3,1)',fill:'both'}),
     luz.animate([{opacity:0},{offset:.45,opacity:0},{offset:.66,opacity:1},{opacity:0}],o)];
-  Magia.espiral(18);
+  Magia.espiral(18);Sonido.apertura();
   let fuente=false;Magia.emitir(dt=>{t+=dt;if(Math.random()<dt*22)Magia.poner('chispa',{x:Magia.az(0,W),y:H*Magia.az(.3,1.1),vx:Magia.az(-14,14),vy:Magia.az(-130,-40),g:-30,r:Magia.az(3,10),s:Magia.az(0,9),v:Magia.az(1,2)});
     if(!fuente&&t>1.5){fuente=true;Magia.estallar(W/2,yc,14,.75)}});
   await Magia.hasta(Promise.race([Promise.all(an.map(x=>x.finished)).catch(()=>{}),pausa(3200)]));
@@ -189,8 +189,8 @@ async function pegarConMagia(s){
   fig.classList.remove('por-pegar');fig.tabIndex=-1;fig.style.borderWidth=5*k+'px';fig.style.borderRadius=3*k+'px';vuelo.style.setProperty('--k',k);caja.append(vuelo);
   Magia.enfocar(cx,cy);Magia.luz(1,.9);Magia.poner('fogonazo',{x:cx,y:cy,r:G*1.1,g:.9,v:.6});
   Magia.emitir((dt,X,Y)=>{if(Math.random()<dt*36)Magia.polvo(X+Magia.az(-G/2,G/2),Y+Magia.az(-A/2,A/2),1,110,11)});
-  const an=vuelo.animate(cuadros,{duration:dura,fill:'both'}),t0=performance.now();Magia.acompanar(cuadros.map((_,n)=>donde(n/N)),dura,()=>donde(Math.min(1,(performance.now()-t0)/dura)));let enAire=true;pausa(dura-430).then(()=>enAire&&act===yo&&Sonido.caer());
-  let salto=await Magia.hasta(Promise.race([an.finished.catch(()=>{}),pausa(dura+600)]));enAire=false;if(act!==yo)return;
+  const an=vuelo.animate(cuadros,{duration:dura,fill:'both'}),t0=performance.now();Sonido.vuelo();Magia.acompanar(cuadros.map((_,n)=>donde(n/N)),dura,()=>donde(Math.min(1,(performance.now()-t0)/dura)));
+  let salto=await Magia.hasta(Promise.race([an.finished.catch(()=>{}),pausa(dura+600)]));if(act!==yo)return;
   vuelo.getAnimations().forEach(a=>a.cancel());vuelo.style.transform=fin;Sonido.pegar();contar();
   if(salto!=='salto'){
     Magia.emitir(null);Magia.enfocar(px,py);Magia.luz(.8,1);Magia.estallar(px,py,24);navigator.vibrate?.([35,40,20]);vuelo.classList.add('pegada');
@@ -219,6 +219,7 @@ async function hojearHasta(dest,max=4,dur=380,cada=70){
 async function llegar(f,antes=0){
   const nueva=recien===f.id;recien=null;porPegar=nueva?f.id:null;const yo=act;
   await pausa(antes);if(act!==yo){porPegar=null;return contar()}
+  if(nueva&&!calmo.matches)Sonido.hojas();
   const ok=await(nueva?hojearHasta(paginaDe(f),2,280,70):hojearHasta(paginaDe(f)));porPegar=null;if(!ok){Magia.cerrar();return contar()}
   const mia=act,s=[...act.querySelectorAll('.figu')].find(x=>x.dataset.f===f.id);s?.scrollIntoView({block:'nearest'});
   if(nueva&&s&&!calmo.matches)await pegarConMagia(s);else s?.classList.remove('por-pegar');
@@ -400,6 +401,7 @@ function ia(vistas){
   return new Promise((ok,mal)=>{const n=++nMsg;espera.set(n,{ok,mal});w.postMessage({n,vistas},vistas?vistas.map(v=>v.buffer):[])});
 }
 function pedirFoto(){
+  Sonido.armar();
   if(!guiaVista&&!guardado.leer('guia'))return ir('guia');
   alCerrar=null;
   panel('Registrar una planta',h('ul',{},['Acercate a una hoja, una flor o un fruto.','Buscá luz pareja y mantené firme el teléfono.','Encuadrá una sola especie.'].map(t=>h('li',{},t))),

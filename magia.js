@@ -85,37 +85,61 @@ const Magia=(()=>{
   };
 })();
 
-/* Sonidos hechos por el teléfono en el momento: no hay archivos que bajar. Si algo falla, la escena sigue muda. */
+/* Música de la escena, hecha por el teléfono: no hay archivos que bajar. Si algo falla, la escena sigue muda.
+   Una sola melodía de cuatro notas que aparece tres veces: con misterio al llegar el álbum (la menor), en suspenso
+   mientras la foto vuela (sol) y resuelta al pegarse (do mayor). Cada parte empieza junto con lo que se ve. */
 const Sonido=(()=>{
-  let ctx=null;
   const seguro=f=>(...a)=>{try{return f(...a)}catch(e){console.warn(e)}};
-  const ruido=c=>{const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b};
-  const nodo=(c,a,...r)=>{r.reduce((x,y)=>(x.connect(y),y),a)};
-  /* campanita: una nota con dos armónicos que se apagan antes */
-  function campana(c,sal,t,f,v,dur){for(const[m,p,q]of[[1,1,1],[2.76,.34,.5],[5.4,.13,.25]]){const o=c.createOscillator(),g=c.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*p,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur*q);nodo(c,o,g,sal);o.start(t);o.stop(t+dur*q+.02)}}
-  function salida(c){const m=c.createGain(),comp=c.createDynamicsCompressor(),eco=c.createDelay(1),re=c.createGain(),tono=c.createBiquadFilter();m.gain.value=.8;comp.threshold.value=-14;eco.delayTime.value=.17;re.gain.value=.34;tono.type='lowpass';tono.frequency.value=4200;nodo(c,m,comp,c.destination);nodo(c,m,eco,tono,re,eco);re.connect(comp);return m}
-  function soplido(c,sal,t){const n=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();n.buffer=ruido(c);b.type='bandpass';b.Q.value=1.1;b.frequency.setValueAtTime(500,t);b.frequency.exponentialRampToValueAtTime(2600,t+.36);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.34,t+.3);g.gain.exponentialRampToValueAtTime(.0001,t+.42);nodo(c,n,b,g,sal);n.start(t);n.stop(t+.45)}
-  function golpe(c,sal,t){
-    const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(52,t+.2);g.gain.setValueAtTime(.95,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);nodo(c,o,g,sal);o.start(t);o.stop(t+.32);
-    const n=c.createBufferSource(),b=c.createBiquadFilter(),h=c.createGain();n.buffer=ruido(c);b.type='lowpass';b.frequency.value=2400;h.gain.setValueAtTime(.5,t);h.gain.exponentialRampToValueAtTime(.0001,t+.07);nodo(c,n,b,h,sal);n.start(t);n.stop(t+.09);
-    premio(c,sal,t+.13);
+  const nota=n=>440*Math.pow(2,(n-69)/12); // número de tecla del piano (69 = la) a frecuencia
+  const nodo=(a,...r)=>{r.reduce((x,y)=>(x.connect(y),y),a)};
+  const baja=(g,t,v,sube,dur)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+sube);g.gain.exponentialRampToValueAtTime(.0001,t+dur)};
+  function onda(c,sal,t,tipo,f,v,sube,dur){const o=c.createOscillator(),g=c.createGain();o.type=tipo;o.frequency.value=f;baja(g,t,v,sube,dur);nodo(o,g,sal);o.start(t);o.stop(t+dur+.02)}
+  /* campanita con cuerpo: se oye bien en un parlante chico */
+  function campana(c,sal,t,n,v,dur=1.1){const f=nota(n);onda(c,sal,t,'triangle',f,v,.006,dur);onda(c,sal,t,'sine',f*2,v*.35,.004,dur*.6);onda(c,sal,t,'sine',f*4.1,v*.12,.003,dur*.25)}
+  /* cuerdas: un acorde que crece y se va */
+  function cuerdas(c,sal,t,notas,v,crece,queda,cae,luz0=2,luz1=4){for(const n of notas)for(const d of[-6,6]){const f=nota(n),o=c.createOscillator(),l=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=f;o.detune.value=d;l.type='lowpass';l.frequency.setValueAtTime(f*luz0,t);l.frequency.linearRampToValueAtTime(f*luz1,t+crece+queda*.5);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+crece);g.gain.setValueAtTime(v,t+crece+queda);g.gain.linearRampToValueAtTime(0,t+crece+queda+cae);nodo(o,l,g,sal);o.start(t);o.stop(t+crece+queda+cae+.02)}}
+  function aire(c,sal,t,dur,f0,f1,v,pico=.7){const N=Math.ceil(c.sampleRate*dur),b=c.createBuffer(1,N,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<N;i++)d[i]=Math.random()*2-1;const s=c.createBufferSource(),l=c.createBiquadFilter(),g=c.createGain();s.buffer=b;l.type='bandpass';l.Q.value=.9;l.frequency.setValueAtTime(f0,t);l.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+dur*pico);g.gain.exponentialRampToValueAtTime(.0001,t+dur);nodo(s,l,g,sal);s.start(t)}
+  function sala(c){const m=c.createGain(),eco=c.createDelay(1),re=c.createGain(),tono=c.createBiquadFilter();eco.delayTime.value=.169;re.gain.value=.36;tono.type='lowpass';tono.frequency.value=3600;nodo(m,c.destination);nodo(m,eco,tono,re,eco);re.connect(c.destination);return m}
+
+  const partes={
+    /* 0 s llega el álbum · 1,5 s se abre y sale la luz · 2,7 s pasan las hojas */
+    apertura:{dura:5,pico:.42,f(c,s){
+      aire(c,s,0,1.1,300,1300,.16,.45);
+      cuerdas(c,s,0,[57,64,69,72],.05,.7,.7,.5);
+      [[.2,76],[.525,81],[.85,84],[1.175,88]].forEach(([t,n])=>campana(c,s,t,n,.17,1.2));
+      cuerdas(c,s,1.4,[53,60,65,69,72],.055,.35,1.5,1.3,2,4.5);
+      [77,81,84,89,93,96].forEach((n,i)=>campana(c,s,1.5+i*.055,n,.13,1.2));
+      [[2.15,84],[2.475,81]].forEach(([t,n])=>campana(c,s,t,n,.13,1.1))}},
+    /* 0 s aparece la foto en el centro · 0,9 a 2,4 s viaja · 2,7 s toca el papel */
+    vuelo:{dura:3.6,pico:.55,f(c,s){
+      const P=.3375;cuerdas(c,s,0,[55,62,67,72],.045,.3,.75,.3,2,3.5);cuerdas(c,s,P*4,[55,59,65,67,71],.05,.5,.75,.18,2.2,6);
+      [79,84,86,91].forEach((n,i)=>campana(c,s,i*P,n,.19,1.1));
+      [79,83,86,89,83,86,89,91].forEach((n,i)=>campana(c,s,(4+i/2)*P,n,.09+i*.013,.6));
+      aire(c,s,1.75,.93,500,3600,.13,.93)}},
+    /* 0 s golpe y melodía resuelta · desde 0,4 s el acorde dorado con las estrellas */
+    pegar:{dura:4.2,pico:.88,f(c,s){
+      const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(170,0);o.frequency.exponentialRampToValueAtTime(65,.16);baja(g,0,.42,.003,.24);nodo(o,g,c.destination);o.start(0);o.stop(.26);aire(c,s,0,.07,1800,900,.22,.1);
+      [79,84,88].forEach((n,i)=>{campana(c,s,i*.12,n,.27,1);onda(c,s,i*.12,'triangle',nota(n-12),.12,.01,.4)});
+      campana(c,s,.36,91,.34,2.2);campana(c,s,.36,84,.2,2.2);
+      cuerdas(c,s,0,[60,67],.06,.05,.3,.2);cuerdas(c,s,.36,[48,60,64,67,72,76],.07,.05,.9,1.7,2.5,5);
+      [96,91,88,96,100,103].forEach((n,i)=>campana(c,s,.72+i*.17,n,.12-.01*i,1.1))}},
+    hojas:{dura:.7,pico:.2,f(c,s){for(const t of[0,.08])aire(c,c.destination,t,.22,1400,4200,.3,.35);[72,77,81,84].forEach((n,i)=>campana(c,s,.03+i*.06,n,.12,.5))}}
+  };
+  /* cada parte se arma entera de antemano y con volumen parejo: durante la escena solo hay que reproducirla */
+  let armadas=null,ctx=null,suenan=[];
+  const grabar=({dura,pico,f})=>new Promise(ok=>{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,o=new O(1,Math.ceil(44100*dura),44100);f(o,sala(o));o.oncomplete=e=>{const b=e.renderedBuffer,d=b.getChannelData(0),n=d.length;let m=.001;for(let i=0;i<n;i++)m=Math.max(m,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]*=pico/m*Math.min(1,(n-i)/4410);ok(b)};o.startRendering()}).catch(e=>console.warn(e));
+  const armar=()=>armadas??=Object.fromEntries(Object.entries(partes).map(([k,p])=>[k,grabar(p)]));
+  const callar=(en=.3)=>{for(const q of suenan){q.viva=false;if(q.g)q.g.gain.setTargetAtTime(0,ctx.currentTime,en/3)}suenan=[]};
+  /* si una parte tarda en estar lista, entra por donde ya debería ir para no desfasarse de la imagen */
+  function tocar(nombre,en,encima){
+    if(!ctx)return;const t=performance.now(),q={viva:true,g:null};if(!encima)callar(en);suenan.push(q);
+    Promise.all([armar()[nombre],ctx.state==='running'||ctx.resume()]).then(([b])=>{const tarde=(performance.now()-t)/1000;if(!b||!q.viva||tarde>b.duration-.1)return;
+      const n=ctx.createBufferSource();q.g=ctx.createGain();n.buffer=b;n.connect(q.g);q.g.connect(ctx.destination);n.start(0,tarde>.04?tarde:0)}).catch(()=>{});
   }
-  /* premio: arpegio que sube y se abre en un acorde dorado, con brillo de campanas */
-  function voz(c,sal,t,f,v,sube,dur){for(const d of[-5,5]){const o=c.createOscillator(),l=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=f;o.detune.value=d;l.type='lowpass';l.frequency.setValueAtTime(f*1.6,t);l.frequency.linearRampToValueAtTime(f*4.5,t+sube+.12);l.frequency.exponentialRampToValueAtTime(f*1.4,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+sube);g.gain.setValueAtTime(v,t+sube+dur*.25);g.gain.exponentialRampToValueAtTime(.0001,t+dur);nodo(c,o,l,g,sal);o.start(t);o.stop(t+dur+.02)}}
-  function premio(c,sal,t){
-    [523.25,659.25,783.99].forEach((f,i)=>{voz(c,sal,t+i*.1,f,.11,.012,.24);campana(c,sal,t+i*.1,f*2,.17,.7)});
-    const u=t+.32;[261.63,523.25,659.25,783.99,1046.5].forEach((f,i)=>voz(c,sal,u,f,[.1,.1,.085,.085,.07][i],.03,1.9));
-    [1046.5,1568,2093].forEach((f,i)=>campana(c,sal,u+i*.012,f,.24-.04*i,2));
-    [1568,2093,2637,3136,4186].forEach((f,i)=>campana(c,sal,u+.2+i*.085,f,.1,1.1));
-  }
-  const DURA=3.4;let sal=null,listo={};
-  /* cada sonido se arma entero de antemano: al pegar solo hay que reproducirlo */
-  const armar=(nombre,f,dura)=>{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,o=new O(1,Math.ceil(ctx.sampleRate*dura),ctx.sampleRate);f(o,salida(o),.004);const p=o.startRendering();p?.then?.(b=>listo[nombre]=b,()=>{})};
-  const tocar=(nombre,f)=>{const va=()=>{if(!listo[nombre])return f(ctx,sal,ctx.currentTime+.005);const n=ctx.createBufferSource();n.buffer=listo[nombre];n.connect(ctx.destination);n.start()};
-    if(ctx?.state==='running')va();else if(ctx){const t=performance.now();ctx.resume()?.then?.(()=>performance.now()-t<400&&va()).catch(()=>{})}};
-  return{golpe,soplido,salida,
+  return{partes,
+    armar:seguro(armar),
     /** Los teléfonos solo dejan sonar si se prepara dentro de un toque. */
-    preparar:seguro(()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!ctx){ctx=new C();sal=salida(ctx);armar('caer',soplido,.9);armar('pegar',golpe,DURA)}if(ctx.state!=='running')ctx.resume?.()?.catch?.(()=>{})}),
-    caer:seguro(()=>{tocar('caer',soplido)}),
-    pegar:seguro(()=>{tocar('pegar',golpe)})};
+    preparar:seguro(()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ctx??=new C();if(ctx.state!=='running')ctx.resume()?.catch?.(()=>{});armar()}),
+    apertura:seguro(()=>tocar('apertura',.1)),hojas:seguro(()=>tocar('hojas',0,true)),vuelo:seguro(()=>tocar('vuelo',.5)),pegar:seguro(()=>tocar('pegar',.12)),callar:seguro(callar)};
 })();
