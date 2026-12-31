@@ -55,7 +55,7 @@ function ir(a){pasos++;if(location.hash==='#'+a)pintar();else location.hash=a}
 $('#volver').onclick=()=>{if(pasos>0){pasos-=2;history.back()}else location.replace(location.hash.startsWith('#ficha/')?'#enciclopedia':'#')};
 addEventListener('hashchange',()=>{if(hoja.open){alCerrar=null;hoja.close()}pintar()});
 function pintar(){
-  giro=null;ocupado=false;toque=null;pasos=Math.max(0,pasos);
+  Magia.cerrar();giro=null;ocupado=false;toque=null;pasos=Math.max(0,pasos);
   const[q,a]=decodeURIComponent(location.hash.slice(1)).split('/');
   vista.className='';vista.scrollTop=0;act=null;$('#tope').hidden=!q;$('#donde').textContent='';
   if(q==='album')verAlbum(a);else if(q==='enciclopedia')verEnci();else if(q==='ficha'&&POR[a])verFicha(a);else if(q==='glosario')verGlosario();else if(q==='insignias')verInsignias();else if(q==='guia')verGuia();else verPortada();
@@ -115,7 +115,8 @@ vista.addEventListener('dragstart',e=>e.preventDefault());
 
 /* ---------- álbum de figuritas: tapa, índice y un recuadro para cada especie ---------- */
 const POR_PAGINA=9;
-let INICIO={},LUGAR={},recien=null,porPegar=null;
+let INICIO={},LUGAR={},recien=null,porPegar=null,noticia=null;
+const contar=()=>{const n=noticia;noticia=null;n?.()};
 const pausa=ms=>new Promise(r=>setTimeout(r,ms));
 const completa=f=>!!(f.nota&&f.amb&&f.obs);
 const paginaDe=f=>LUGAR[f.planta||f.id];
@@ -129,6 +130,7 @@ function paginasAlbum(){
 function verAlbum(a){
   const pags=paginasAlbum(),f=fotos.find(x=>x.id===a),cambio=()=>{$('#donde').textContent=pos>1?`Página ${pos}`:'Mi álbum';history.replaceState(null,'','#album/p'+pos)};
   if(!a&&!calmo.matches)return entrada(pags,cambio);
+  if(f&&recien===f.id&&!calmo.matches)return entradaMagica(pags,cambio,f);
   abrirLibro(pags,/^p\d+$/.test(a||'')?+a.slice(1):1,cambio);
   if(f)llegar(f,300);
 }
@@ -143,6 +145,51 @@ function entrada(pags,cambio){
   const z=libro.animate([{transform:'translateZ(-1500px) rotateX(50deg) rotateZ(46deg)',easing:'linear'},{offset:.26,transform:'translateZ(-1400px) rotateX(48deg) rotateZ(39deg)',easing:'cubic-bezier(.6,0,.25,1)'},{transform:'translateZ(0px) rotateX(0deg) rotateZ(0deg)'}],{duration:2200,fill:'both'}),
     t=cub.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-180deg)'}],{duration:1250,delay:1450,easing:'cubic-bezier(.45,0,.3,1)',fill:'both'});
   Promise.all([z.finished,t.finished]).then(fin,()=>{});setTimeout(fin,3600);
+}
+/** Al pegar una figurita: el álbum llega volando de noche, se abre y sale luz de adentro. Un toque lo saltea. */
+async function entradaMagica(pags,cambio,f){
+  PAGS=pags;pos=1;alPasar=cambio;ocupado=true;vista.className='libro';$('#donde').textContent='Mi álbum';
+  const ind=armar(1),luz=h('div',{class:'luz'}),cub=h('div',{class:'cub'},h('div',{},tapaAlbum()),h('div',{class:'guarda'})),
+    libro=h('div',{class:'libro3d'},['sombra','contratapa','lomo','canto der','canto inf'].map(c=>h('div',{class:c})),ind,luz,cub),
+    escena=h('div',{class:'escena magica'},h('div',{class:'rayos'}),h('div',{class:'rayos dos'}),libro);
+  vista.replaceChildren(escena);Magia.abrir();
+  const W=vista.clientWidth,H=vista.clientHeight,o={duration:3000,fill:'both'};let t=0;
+  const an=[libro.animate([{transform:`translate3d(0px,${H*1.5}px,-1900px) rotateX(72deg) rotateY(-50deg) rotateZ(-210deg)`,easing:'cubic-bezier(.15,.75,.35,1)'},
+      {offset:.42,transform:'translate3d(0px,0px,-1150px) rotateX(36deg) rotateY(0deg) rotateZ(-13deg)',easing:'ease-in-out'},
+      {offset:.68,transform:'translate3d(0px,-30px,-1000px) rotateX(27deg) rotateY(0deg) rotateZ(5deg)',easing:'cubic-bezier(.6,0,.3,1)'},
+      {transform:'translate3d(0px,0px,0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)'}],o),
+    cub.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-180deg)'}],{duration:1150,delay:1500,easing:'cubic-bezier(.45,0,.3,1)',fill:'both'}),
+    luz.animate([{opacity:0},{offset:.45,opacity:0},{offset:.66,opacity:1},{opacity:0}],o)];
+  Magia.espiral(26);
+  let fuente=false;Magia.emitir(dt=>{t+=dt;if(Math.random()<dt*34)Magia.poner('chispa',{x:Magia.az(0,W),y:H*Magia.az(.3,1.1),vx:Magia.az(-14,14),vy:Magia.az(-130,-40),g:-30,r:Magia.az(3,10),s:Magia.az(0,9),v:Magia.az(1,2)});
+    if(!fuente&&t>1.75){fuente=true;Magia.estallar(W/2,H*.55,14,.75)}});
+  await Magia.hasta(Promise.race([Promise.all(an.map(x=>x.finished)).catch(()=>{}),pausa(3600)]));
+  if(escena.parentNode!==vista)return contar();
+  Magia.emitir(null);Magia.poner('fogonazo',{x:W/2,y:H/2,r:Math.max(W,H),g:.85,v:.5});
+  vista.replaceChildren(act=ind);an.forEach(x=>x.cancel());luz.remove();ocupado=false;cambio();llegar(f,150);
+}
+/** La foto flota en el aire, gira y cae en su recuadro; al pegarse estallan las estrellas. */
+async function pegarConMagia(s){
+  const caja=Magia.abrir(),yo=act,m=s.parentNode.getBoundingClientRect(),c=caja.getBoundingClientRect(),w=m.width+6,al=m.height+6,x=m.left-c.left-3,y=m.top-c.top-3,
+    fig=s.cloneNode(true),vuelo=h('div',{class:'vuelo',style:`left:${x}px;top:${y}px;width:${w}px;height:${al}px`},fig,h('div',{class:'brillo'})),
+    k=Math.min(c.width*.6/w,c.height*.42/al),dx=c.width/2-x-w/2,dy=c.height*.44-y-al/2,g=[...s.closest('ul').children].indexOf(s.closest('li'))%2?1.4:-1.2;
+  fig.classList.remove('por-pegar','pegando');fig.tabIndex=-1;caja.append(vuelo);
+  const pose=(a,b,z,ry,rz,e)=>`perspective(900px) translate3d(${a}px,${b}px,0px) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${e})`,
+    fin=pose(0,0,0,0,g,1),sigue=()=>{const r=vuelo.getBoundingClientRect();return[r.left+r.width/2-c.left,r.top+r.height/2-c.top]};
+  Magia.seguir(sigue);Magia.luz(1,1);Magia.emitir((dt,X,Y)=>{if(Math.random()<dt*60)Magia.polvo(X+Magia.az(-60,60),Y+Magia.az(-70,70),1,90,10)});
+  const an=vuelo.animate([{opacity:0,transform:pose(dx,dy+c.height*.35,0,-400,-20,k*.25),easing:'cubic-bezier(.15,.8,.3,1)'},{offset:.12,opacity:1},
+    {offset:.5,opacity:1,transform:pose(dx,dy,0,0,3,k),easing:'ease-in-out'},{offset:.76,opacity:1,transform:pose(dx,dy-14,0,0,-4,k*1.07),easing:'cubic-bezier(.7,0,.9,.5)'},{opacity:1,transform:fin}],{duration:1900,fill:'both'});
+  let salto=await Magia.hasta(Promise.race([an.finished.catch(()=>{}),pausa(2600)]));
+  if(act!==yo)return;
+  an.cancel();vuelo.style.transform=fin;contar();
+  if(salto!=='salto'){
+    Magia.emitir(null);Magia.seguir(()=>[x+w/2,y+al/2]);Magia.luz(.8,1.25);Magia.estallar(x+w/2,y+al/2);navigator.vibrate?.([35,40,20]);vuelo.classList.add('pegada');
+    vuelo.animate([{transform:fin+' scale(.9)'},{offset:.3,transform:fin+' scale(1.16)'},{offset:.6,transform:fin+' scale(.97)'},{transform:fin}],{duration:520,easing:'ease-out'});
+    act.animate([{transform:'none'},{transform:'translate(0,7px) rotate(.5deg)'},{transform:'translate(-4px,-4px) rotate(-.35deg)'},{transform:'translate(2px,2px)'},{transform:'none'}],{duration:380,easing:'ease-out'});
+    salto=await Magia.hasta(pausa(1500));if(act!==yo)return;
+    if(salto!=='salto'){Magia.luz(0,0);await Magia.hasta(pausa(650));if(act!==yo)return}
+  }
+  s.classList.remove('por-pegar');Magia.cerrar();
 }
 /** Pasa varias hojas seguidas hasta la página pedida, como al buscar algo en un libro. */
 async function hojearHasta(dest){
@@ -161,10 +208,11 @@ async function hojearHasta(dest){
 /** Va hasta la figurita, la pega si es nueva y levanta su herbario. */
 async function llegar(f,antes=0){
   const nueva=recien===f.id;recien=null;porPegar=nueva?f.id:null;const yo=act;
-  await pausa(antes);if(act!==yo)return porPegar=null;
-  const ok=await hojearHasta(paginaDe(f));porPegar=null;if(!ok)return;
+  await pausa(antes);if(act!==yo){porPegar=null;return contar()}
+  const ok=await hojearHasta(paginaDe(f));porPegar=null;if(!ok){Magia.cerrar();return contar()}
   const mia=act,s=[...act.querySelectorAll('.figu')].find(x=>x.dataset.f===f.id);s?.scrollIntoView({block:'nearest'});
-  if(nueva&&s){s.classList.replace('por-pegar','pegando');await pausa(calmo.matches?0:1050)}
+  if(nueva&&s&&!calmo.matches)await pegarConMagia(s);else s?.classList.remove('por-pegar');
+  contar();
   if(act===mia&&!hoja.open)herbario(f);
 }
 function tapaAlbum(){
@@ -174,13 +222,13 @@ function tapaAlbum(){
     h('h2',{},'Álbum de plantas'),h('p',{},'Flora de la Argentina'),h('p',{class:'chapa'},n||`${PLANTAS.length} figuritas`));
 }
 function indice(){
-  const n=encontradas(),sin=fotos.filter(f=>!POR[f.planta]).length,vistos=new Set(),ult=fotos.filter(f=>POR[f.planta]&&!vistos.has(f.planta)&&vistos.add(f.planta)).slice(0,4);
+  const n=encontradas(),sin=fotos.filter(f=>!POR[f.planta]).length,vistos=new Set(),ult=fotos.filter(f=>f.id!==recien&&POR[f.planta]&&!vistos.has(f.planta)&&vistos.add(f.planta)).slice(0,4);
   const fila=(c,t,s,v,m)=>h('button',{class:'capitulo c-'+c,onclick:()=>hojearHasta(INICIO[c])},c==='nada'?dib('enci'):sil(c),h('span',{},h('b',{},t),h('small',{},s),m&&h('span',{class:'barra'},h('span',{style:`width:${v?Math.max(3,100*v/m):0}%`}))),h('span',{class:'pagina'},INICIO[c]));
   return h('div',{class:'hoja indice'},h('div',{class:'titulo'},h('h2',{},'Índice'),h('p',{},`${n} de ${PLANTAS.length} figuritas pegadas`)),
     h('nav',{class:'capitulos'},Object.entries(CAPS).map(([c,t])=>{const m=PLANTAS.filter(p=>p.cap===c).length,v=especies(p=>p.cap===c);return fila(c,t,`${v} de ${m}`,v,m)}),
       !!sin&&fila('nada','Sin identificar',sin===1?'1 foto':`${sin} fotos`)),
     ult.length?h('section',{},h('h3',{},'Últimas figuritas'),h('div',{class:'ultimas'},ult.map(f=>h('button',{'aria-label':POR[f.planta].nom,onclick:()=>llegar(f)},h('img',{src:urlDe(f),alt:''})))))
-      :h('button',{class:'boton si',onclick:pedirFoto},dib('camara'),'Conseguir la primera'));
+      :!recien&&h('button',{class:'boton si',onclick:pedirFoto},dib('camara'),'Conseguir la primera'));
 }
 const cabecera=(c,t,s)=>h('div',{class:'banda baja c-'+c},c!=='nada'&&sil(c),h('h2',{},t),h('p',{},s));
 function figurita(f,nom,n){return h('button',{class:'figu'+(completa(f)?' dorada':'')+(porPegar===f.id?' por-pegar':''),'data-f':f.id,'aria-label':`${nom}: abrir su herbario`,onclick:()=>herbario(f)},h('img',{src:urlDe(f),alt:'',decoding:'async'}),n>1&&h('span',{class:'veces'},`×${n}`))}
@@ -389,8 +437,8 @@ function resultado(f,r){
   panel('Identificación dudosa',foto,h('p',{},otra>.4?'Quizá no figure en la enciclopedia. Las más parecidas:':'Compará tu foto con estas descripciones.'),lista(cs.slice(0,4)),h('div',{class:'par'},boton('Otra foto',pedirFoto,'','camara'),boton('Ninguna coincide',()=>misterio(f),'claro')));
 }
 async function guardarSeguro(f){try{await guardarFoto(f);return true}catch(e){console.error(e);avisar('No hay espacio para guardar. Pedile ayuda a un adulto.');return false}}
-async function pegar(f,p){const g=ganadas();const nueva=!mias(p.id).length;f.planta=p.id;if(!await guardarSeguro(f))return;alCerrar=null;turno++;recien=f.id;hoja.close();ir('album/'+f.id);premio(g)||avisar(nueva?`Especie nueva. Llevás ${encontradas()}.`:'Hallazgo agregado')}
-async function misterio(f){f.planta=null;if(!await guardarSeguro(f))return;alCerrar=null;turno++;recien=f.id;if(hoja.open)hoja.close();ir('album/'+f.id);avisar('Guardada sin identificar')}
+async function pegar(f,p){const g=ganadas();const nueva=!mias(p.id).length;f.planta=p.id;if(!await guardarSeguro(f))return;alCerrar=null;turno++;recien=f.id;noticia=()=>premio(g)||avisar(nueva?`Especie nueva. Llevás ${encontradas()}.`:'Hallazgo agregado');hoja.close();ir('album/'+f.id)}
+async function misterio(f){f.planta=null;if(!await guardarSeguro(f))return;alCerrar=null;turno++;recien=f.id;noticia=()=>avisar('Guardada sin identificar');if(hoja.open)hoja.close();ir('album/'+f.id)}
 $('#camara').addEventListener('change',llego);$('#galeria').addEventListener('change',llego);
 
 /* ---------- copias y ayuda ---------- */
