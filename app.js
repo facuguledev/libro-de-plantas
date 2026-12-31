@@ -169,30 +169,34 @@ async function entradaMagica(pags,cambio,f){
   Magia.emitir(null);Magia.poner('fogonazo',{x:W/2,y:yc,r:Math.max(W,H),g:.85,v:.5});
   ind.classList.add('asoma');vista.replaceChildren(act=ind);an.forEach(x=>x.cancel());luz.remove();ocupado=false;cambio();llegar(f,60);
 }
-/** La foto aparece en el centro exacto de la pantalla, donde está la luz, y de ahí cae en su recuadro. */
+/** Todo el viaje de la foto en una sola curva: aparece en el centro, levita inclinándose, viaja y se apoya. u va de 0 a 1. */
+function vueloDe(u,dx,dy,chica,g,alto){
+  const lim=x=>Math.max(0,Math.min(1,x)),suave=x=>(x=lim(x),x*x*x*(x*(6*x-15)+10)),S=Math.sin,
+    entra=1-Math.pow(1-lim(u/.3),3),va=suave((u-.34)/.56),posa=Math.pow(lim((u-.88)/.12),2),vivo=entra*(1-suave((u-.72)/.28)),
+    q=1-va,lomo=2*q*va,x=va*va*dx+lomo*(dx*.35),y=va*va*dy+lomo*(dy*.3-alto*.13)-vivo*9*S(u*15),
+    e=(.12+.88*entra)*((1-va)+va*chica*1.16)*(1+.05*S(Math.PI*lim((u-.2)/.35)))*(1-posa*(1-1/1.16)),
+    ry=-95*(1-entra)+vivo*27*S(u*10.5+.5),rx=vivo*17*S(u*8.4+1.2),rz=-10*(1-entra)+vivo*4*S(u*7)+g*va;
+  return`perspective(${900*e}px) translate(${x}px,${y}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${e})`;
+}
+/** La foto aparece en el centro exacto de la pantalla, donde está la luz, y de ahí va levitando hasta su recuadro. */
 async function pegarConMagia(s){
   const caja=Magia.abrir(),yo=act,m=s.parentNode.getBoundingClientRect(),c=caja.getBoundingClientRect(),w=m.width+6,al=m.height+6,
     k=Math.min(c.width*.66/w,c.height*.46/al),G=w*k,A=al*k,cx=c.width/2,cy=c.height/2,px=m.left-c.left+m.width/2,py=m.top-c.top+m.height/2,
     fig=s.cloneNode(true),vuelo=h('div',{class:'vuelo',style:`left:${cx-G/2}px;top:${cy-A/2}px;width:${G}px;height:${A}px`},fig,h('div',{class:'brillo'})),
     g=[...s.closest('ul').children].indexOf(s.closest('li'))%2?1.4:-1.2,
-    pose=(x,y,ry,rz,e)=>`perspective(900px) translate(${x}px,${y}px) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${e})`,fin=pose(px-cx,py-cy,0,g,1/k),centro=pose(0,0,0,0,1);
-  fig.classList.remove('por-pegar');fig.tabIndex=-1;fig.style.borderWidth=5*k+'px';caja.append(vuelo);
-  Magia.seguir(()=>[cx,cy]);Magia.luz(1,1.1);Magia.poner('fogonazo',{x:cx,y:cy,r:G*1.1,g:.9,v:.6});
+    N=90,dura=2700,cuadros=[...Array(N+1).keys()].map(n=>({transform:vueloDe(n/N,px-cx,py-cy,1/k,g,c.height),opacity:Math.min(1,n/N/.08)})),fin=cuadros[N].transform;
+  fig.classList.remove('por-pegar');fig.tabIndex=-1;fig.style.borderWidth=5*k+'px';fig.style.borderRadius=3*k+'px';vuelo.style.setProperty('--k',k);caja.append(vuelo);
+  Magia.seguir(()=>{const r=vuelo.getBoundingClientRect();return[r.left+r.width/2-c.left,r.top+r.height/2-c.top]});Magia.luz(1,1.1);Magia.poner('fogonazo',{x:cx,y:cy,r:G*1.1,g:.9,v:.6});
   Magia.emitir((dt,X,Y)=>{if(Math.random()<dt*60)Magia.polvo(X+Magia.az(-G/2,G/2),Y+Magia.az(-A/2,A/2),1,110,11)});
-  const paso=(cuadros,duration,easing)=>{const a=vuelo.animate(cuadros,{duration,easing,fill:'both'});return Magia.hasta(Promise.race([a.finished.catch(()=>{}),pausa(duration+500)]))};
-  let salto=await paso([{opacity:0,transform:pose(0,0,-300,-14,.15)},{offset:.25,opacity:1,transform:pose(0,0,-190,-9,.5)},{opacity:1,transform:centro}],850,'cubic-bezier(.15,.8,.3,1)');if(act!==yo)return;
-  if(salto!=='salto'){salto=await paso([{transform:centro},{transform:pose(0,0,0,-3,1.07)}],480,'ease-in-out');if(act!==yo)return}
-  if(salto!=='salto'){
-    Sonido.caer();Magia.seguir(()=>{const r=vuelo.getBoundingClientRect();return[r.left+r.width/2-c.left,r.top+r.height/2-c.top]});
-    salto=await paso([{transform:pose(0,0,0,-3,1.07)},{transform:fin}],360,'cubic-bezier(.6,0,.9,.55)');if(act!==yo)return;
-  }
+  const an=vuelo.animate(cuadros,{duration:dura,fill:'both'});let enAire=true;pausa(dura-430).then(()=>enAire&&act===yo&&Sonido.caer());
+  let salto=await Magia.hasta(Promise.race([an.finished.catch(()=>{}),pausa(dura+600)]));enAire=false;if(act!==yo)return;
   vuelo.getAnimations().forEach(a=>a.cancel());vuelo.style.transform=fin;Sonido.pegar();contar();
   if(salto!=='salto'){
     Magia.emitir(null);Magia.seguir(()=>[px,py]);Magia.luz(.8,1.25);Magia.estallar(px,py);navigator.vibrate?.([35,40,20]);vuelo.classList.add('pegada');
-    vuelo.animate([{transform:fin+' scale(.9)'},{offset:.3,transform:fin+' scale(1.16)'},{offset:.6,transform:fin+' scale(.97)'},{transform:fin}],{duration:520,easing:'ease-out'});
+    vuelo.animate([{transform:fin+' scale(1)'},{offset:.22,transform:fin+' scale(.94)'},{offset:.55,transform:fin+' scale(1.05)'},{transform:fin+' scale(1)'}],{duration:460,easing:'ease-out'});
     act.animate([{transform:'none'},{transform:'translate(0,7px) rotate(.5deg)'},{transform:'translate(-4px,-4px) rotate(-.35deg)'},{transform:'translate(2px,2px)'},{transform:'none'}],{duration:380,easing:'ease-out'});
     salto=await Magia.hasta(pausa(1400));if(act!==yo)return;
-    if(salto!=='salto'){Magia.luz(0,0);await Magia.hasta(pausa(550));if(act!==yo)return}
+    if(salto!=='salto'){Magia.luz(0,0);vuelo.classList.add('quieta');await Magia.hasta(pausa(550));if(act!==yo)return}
   }
   s.classList.remove('por-pegar');Magia.cerrar();
 }
