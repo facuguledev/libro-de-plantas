@@ -309,15 +309,20 @@ button.foto{cursor:zoom-in}
 .ampliada>:not(.cab,.foto){display:none}.ampliada>.foto{max-height:none;transform:none;cursor:zoom-out;background:none;box-shadow:none}.ampliada>.foto::before{display:none}.ampliada>.foto>img{inset:0;width:100%;height:100%;object-fit:contain}
 /* escena de pegar una figurita */
 #magia{position:fixed;inset:0;max-width:600px;margin:auto;z-index:12;overflow:hidden;touch-action:none}
-#magia canvas{position:absolute;inset:0;width:100%;height:100%}
+#magia .polvo{position:absolute;inset:0;width:100%;height:100%}
+/* luz y fondo: imagenes chicas estiradas que solo se mueven, sin volver a dibujarse */
+.noche,.haz{position:absolute;left:0;top:0;opacity:0;transition:opacity .45s;will-change:transform,opacity}
+.noche{width:calc(var(--largo)*2);height:calc(var(--largo)*2);margin:calc(var(--largo)*-1)}
+.haz{width:0;height:0}.giro{position:absolute;width:calc(var(--largo)*1.3);height:calc(var(--largo)*1.3);left:calc(var(--largo)*-.65);top:calc(var(--largo)*-.65);animation:girar 20s linear infinite;will-change:transform}
+.giro.dos{animation-duration:14s;animation-direction:reverse;scale:.7;opacity:.7}
 .escena.magica{background:radial-gradient(circle at 50% 52%,#a08a2e,#3d5a2a 38%,#14281a 78%,#0b1810)}
-.rayos{position:absolute;left:50%;top:52%;width:190vmax;height:190vmax;margin:-95vmax;background:repeating-conic-gradient(#ffd95e00 0 7deg,#ffd95e66 11deg,#ffd95e00 15deg 24deg);-webkit-mask:radial-gradient(#000,transparent 58%);mask:radial-gradient(#000,transparent 58%);animation:girar 26s linear infinite}
+.rayos{position:absolute;left:50%;top:52%;width:190vmax;height:190vmax;margin:-95vmax;will-change:transform;animation:girar 26s linear infinite}
 .rayos.dos{opacity:.6;animation-duration:17s;animation-direction:reverse;scale:.8}
 @keyframes girar{to{transform:rotate(360deg)}}
 .luz{position:absolute;inset:-6%;transform:translateZ(1px);background:radial-gradient(#fffbe0,#ffe27ae6 35%,#ffc93a66 62%,transparent 75%);opacity:0}
 .vuelo{position:absolute;will-change:transform}
-.vuelo .figu{inset:0;width:100%;height:100%;transform:none!important;box-shadow:0 0 60px 14px #ffd95ecc,0 12px 30px #1c1206aa}
-.vuelo .figu{transition:box-shadow .5s}.quieta .figu{box-shadow:0 calc(1px*var(--k)) calc(2px*var(--k)) #2e1d1255,0 calc(3px*var(--k)) calc(8px*var(--k)) #2e1d1240}
+.vuelo .figu{inset:0;width:100%;height:100%;transform:none!important;box-shadow:0 calc(1px*var(--k)) calc(2px*var(--k)) #2e1d1255,0 calc(3px*var(--k)) calc(8px*var(--k)) #2e1d1240}
+.halo{position:absolute;inset:0;box-shadow:0 0 50px 14px #ffd95ecc;transition:opacity .5s;will-change:opacity}.quieta .halo{opacity:0}
 .vuelo .veces{display:none}
 /* la barra de paginas no se ve mientras el album vuela: aparece cuando ya esta abierto */
 .escena .pie{visibility:hidden}.asoma .pie{animation:aparecer .45s .1s backwards}
