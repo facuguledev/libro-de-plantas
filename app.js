@@ -73,7 +73,8 @@ function verPortada(){
       acceso('camara','Registrar una planta','Sacale una foto y averiguá qué es',pedirFoto,'principal'),
       acceso('album','Mi álbum',`${n} de ${PLANTAS.length} figuritas`,()=>ir('album')),
       acceso('enci','Enciclopedia',`${PLANTAS.length} especies`,()=>ir('enciclopedia'))),
-    h('button',{class:'enlace',onclick:adultos},'Copias de seguridad y ayuda')));
+    h('button',{class:'enlace'+(sinCopia()>=CADA_COPIA?' pendiente':''),onclick:adultos},sinCopia()>=CADA_COPIA?`${sinCopia()} plantas sin copia de seguridad`:'Copias de seguridad y ayuda')));
+  setTimeout(recordarCopia,700);
 }
 function verInsignias(){
   $('#donde').textContent=`Insignias: ${ganadas().length} de ${INSIGNIAS.length}`;
@@ -447,12 +448,23 @@ $('#camara').addEventListener('change',llego);$('#galeria').addEventListener('ch
 
 /* ---------- copias y ayuda ---------- */
 const b64=buf=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(new Blob([buf]))});
+/* recordatorio: aparece en la portada cada 10 especies nuevas desde la última copia (o desde el último aviso) */
+const CADA_COPIA=10,sinCopia=()=>encontradas()-(+guardado.leer('copia')||0);
+const copiaHecha=()=>{guardado.poner('copia',encontradas());guardado.poner('avisoCopia',encontradas())};
+function recordarCopia(){
+  if(location.hash||hoja.open||sinCopia()<CADA_COPIA||encontradas()-(+guardado.leer('avisoCopia')||0)<CADA_COPIA)return;
+  guardado.poner('avisoCopia',encontradas());
+  panel('Una copia de tu álbum',h('p',{},`Registraste ${sinCopia()} plantas desde la última copia.`),h('p',{},'El álbum está solo en este teléfono. Con una copia se puede recuperar completo, incluso en otro.'),
+    boton('Guardar una copia',exportar,'si'),boton('Más tarde',()=>hoja.close(),'claro'));
+}
 async function exportar(){
   const partes=[`{"libro":1,"nombre":${JSON.stringify(guardado.leer('nombre'))},"fotos":[`];
   for(const[i,f]of fotos.entries())partes.push((i?',':'')+JSON.stringify({...f,datos:await b64(f.datos)}));
   partes.push(']}');const n=`expedicion-${new Date().toISOString().slice(0,10)}.json`,a=new File(partes,n,{type:'application/json'});
-  if(navigator.canShare?.({files:[a]})){try{return await navigator.share({files:[a]})}catch(e){if(e.name==='AbortError')return}}
+  if(navigator.canShare?.({files:[a]})){try{await navigator.share({files:[a]});copiaHecha();hoja.close();if(!location.hash)pintar();return avisar('Copia guardada')}catch(e){if(e.name==='AbortError')return}}
   const u=URL.createObjectURL(a);h('a',{href:u,download:n}).click();setTimeout(()=>URL.revokeObjectURL(u),6e4);
+  copiaHecha();if(!location.hash)pintar();
+  panel('Copia lista',h('p',{},'El archivo quedó en las descargas de este teléfono, con el nombre:'),h('p',{},h('b',{},n)),h('p',{},'Conviene mandarlo por mail o subirlo a Drive. Si el teléfono se rompe, la copia tiene que estar en otro lado.'),boton('Entendido',()=>hoja.close(),'si'));
 }
 $('#copia').addEventListener('change',async e=>{
   const a=e.target.files[0];e.target.value='';if(!a)return;
@@ -460,7 +472,7 @@ $('#copia').addEventListener('change',async e=>{
     for(const f of d.fotos){if(typeof f.datos!=='string'||typeof f.id!=='string'||fotos.some(x=>x.id===f.id))continue;
       await guardarFoto({id:f.id,planta:POR[f.planta]?f.planta:null,fecha:+f.fecha||Date.now(),nota:String(f.nota||'').slice(0,60),obs:String(f.obs||'').slice(0,600),amb:AMBIENTES.includes(f.amb)?f.amb:'',datos:Uint8Array.from(atob(f.datos),c=>c.charCodeAt(0)).buffer});n++}
     for(const k of['nombre'])if(!guardado.leer(k)&&d[k])guardado.poner(k,String(d[k]).slice(0,30));
-    hoja.close();pintar();avisar(n===1?"Listo: 1 foto recuperada":`Listo: ${n} fotos recuperadas`)}
+    copiaHecha();hoja.close();pintar();avisar(n===1?"Listo: 1 foto recuperada":`Listo: ${n} fotos recuperadas`)}
   catch(err){console.error(err);avisar('Ese archivo no es una copia del cuaderno')}
 });
 let bajada={hecho:0,total:0,error:false};

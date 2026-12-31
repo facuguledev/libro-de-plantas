@@ -324,3 +324,5 @@ button.foto{cursor:zoom-in}
 .brillo::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 42%,#fffbe0e6 50%,transparent 58%);transform:translateX(-75%)}
 .pegada .brillo::after{animation:barrer .9s .25s ease-in-out both}
 @keyframes barrer{to{transform:translateX(75%)}}
+/* recordatorio de copia en la portada */
+.portada>.pendiente{color:var(--polen);font-weight:700}
