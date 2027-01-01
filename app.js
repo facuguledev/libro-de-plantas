@@ -32,17 +32,17 @@ const encontradas=()=>new Set(fotos.filter(f=>f.planta).map(f=>f.planta)).size;
 const fecha=t=>new Date(t).toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
 const hallazgos=()=>[...fotos].reverse(); // del primero al último
 const especies=t=>new Set(fotos.filter(f=>POR[f.planta]&&t(POR[f.planta])).map(f=>f.planta)).size;
-/** Insignias: [título, color, silueta, cuántas hacen falta, qué hay que hacer, cuántas lleva] */
+/** Insignias: [título, color del borde, dibujo (iconos/insignia-*.svg), cuántas hacen falta, qué hay que hacer, cuántas lleva] */
 const INSIGNIAS=[
-  ['Primera salida','flor','flor',1,'Registrar un hallazgo',()=>fotos.length],
+  ['Primera salida','flor','primera',1,'Registrar un hallazgo',()=>fotos.length],
   ['Ojo de flor','flor','flor',10,'10 flores o hierbas',()=>especies(p=>p.cap==='flor')],
   ['Trepadoras','trepadora','trepadora',3,'3 trepadoras',()=>especies(p=>p.cap==='trepadora')],
   ['Matorral','arbusto','arbusto',5,'5 arbustos',()=>especies(p=>p.cap==='arbusto')],
   ['Copas altas','arbol','arbol',8,'8 árboles',()=>especies(p=>p.cap==='arbol')],
   ['Orilla','agua','agua',3,'3 acuáticas, pastos o helechos',()=>especies(p=>p.cap==='agua')],
-  ['Flora nativa','trepadora','arbol',10,'10 nativas de Buenos Aires',()=>especies(p=>p.ori==='N')],
-  ['Etiqueta completa','arbusto','trepadora',5,'5 hojas de herbario completas',()=>fotos.filter(f=>f.nota&&f.amb&&f.obs).length],
-  ['Cinco ambientes','arbol','agua',5,'5 ambientes distintos',()=>new Set(fotos.map(f=>f.amb).filter(Boolean)).size]];
+  ['Flora nativa','trepadora','nativa',10,'10 nativas de Buenos Aires',()=>especies(p=>p.ori==='N')],
+  ['Etiqueta completa','arbusto','etiqueta',5,'5 hojas de herbario completas',()=>fotos.filter(f=>f.nota&&f.amb&&f.obs).length],
+  ['Cinco ambientes','arbol','ambientes',5,'5 ambientes distintos',()=>new Set(fotos.map(f=>f.amb).filter(Boolean)).size]];
 /* Una insignia ganada queda anotada con su fecha y no se pierde, aunque después se borre la planta. vista: ya la miró en su pantalla */
 let logros={};try{const x=JSON.parse(guardado.leer('insignias','{}'));if(x&&typeof x==='object')logros=x}catch{}
 const ganadas=()=>INSIGNIAS.filter(i=>logros[i[0]]).map(i=>i[0]);
@@ -85,7 +85,7 @@ function verPortada(){
 function verInsignias(){
   $('#donde').textContent=`Insignias: ${ganadas().length} de ${INSIGNIAS.length}`;
   vista.replaceChildren(h('div',{class:'enci medallero'},h('h1',{},'Insignias'),
-    h('ul',{class:'insignias'},INSIGNIAS.map(([t,c,d,meta,que,va])=>{const l=logros[t],nueva=l&&!l.vista;return h('li',{class:l?'ok c-'+c+(nueva?' nueva':''):''},nueva?parcheNuevo(d):h('span',{class:'parche'},sil(d)),h('b',{},t),h('small',{},que),h('small',{class:'va'},nueva?'¡Nueva!':l?'Conseguida':`${Math.min(meta,va())} de ${meta}`))}))));
+    h('ul',{class:'insignias'},INSIGNIAS.map(([t,c,d,meta,que,va])=>{const l=logros[t],nueva=l&&!l.vista;return h('li',{class:l?'ok c-'+c+(nueva?' nueva':''):''},nueva?parcheNuevo(d):parche(d),h('b',{},t),h('small',{},que),h('small',{class:'va'},nueva?'¡Nueva!':l?'Conseguida':`${Math.min(meta,va())} de ${meta}`))}))));
   for(const l of Object.values(logros))l.vista=1;anotarLogros();
 }
 
@@ -263,9 +263,11 @@ function paginaSueltas(c,l){
 function refrescar(){if(!act||ocupado||giro||!location.hash.startsWith('#album'))return;const y=act.scrollTop,n=armar(pos);act.replaceWith(n);act=n;n.scrollTop=y}
 function banda(c,num,t,cien,mas){return h('div',{class:'banda c-'+c},c!=='nada'&&sil(c),h('p',{class:'num'},num),h('h2',{},t),cien&&h('p',{class:'cient',lang:'la'},cien),mas)}
 /** El parche gris, como estaba en la pantalla de insignias, y encima el de color que lo va cubriendo. */
-const parcheNuevo=d=>h('span',{class:'doble'},h('span',{class:'parche'},sil(d)),h('span',{class:'parche pinta'},sil(d)),h('span',{class:'aro'}),[...Array(8).keys()].map(i=>h('i',{style:`--a:${i*45}deg`})));
+const parche=(d,x='')=>h('span',{class:'parche'+x},h('img',{src:`iconos/insignia-${d}.svg`,alt:'',width:100,height:100}));
+const parcheNuevo=d=>h('span',{class:'doble'},parche(d),parche(d,' pinta'),h('span',{class:'aro'}),[...Array(8).keys()].map(i=>h('i',{style:`--a:${i*45}deg`})));
 /* insignias que esperan su momento: la barra baja de a una, cuando terminó la escena del álbum */
 let porCelebrar=[],celebrando=null;
+function celebrarLuego(){for(const i of revisarInsignias()){porCelebrar.push(i);new Image().src=`iconos/insignia-${i[2]}.svg`}}
 const celebrar=()=>celebrando??=(async()=>{while(porCelebrar.length)await mostrarInsignia(porCelebrar.shift())})().finally(()=>celebrando=null);
 function mostrarInsignia([t,c,d,,que]){
   return new Promise(ok=>{
@@ -290,7 +292,7 @@ function hojaVacia(p){
 function herbario(f){
   const p=POR[f.planta],estado=h('p',{class:'estado'}),pintarEstado=()=>{const x=[['nota','el lugar'],['amb','el ambiente'],['obs','las observaciones']].filter(([k])=>!f[k]).map(x=>x[1]);
     estado.classList.toggle('lista',!x.length);estado.textContent=x.length?`Para completarla: ${x.join(', ').replace(/, ([^,]*)$/,' y $1')}.`:'Hoja de herbario completa.'};
-  const guarda=k=>async e=>{if((f[k]||'')!==e.target.value){f[k]=e.target.value;pintarEstado();if(await guardarSeguro(f)){porCelebrar.push(...revisarInsignias());celebrar()}}};
+  const guarda=k=>async e=>{if((f[k]||'')!==e.target.value){f[k]=e.target.value;pintarEstado();if(await guardarSeguro(f)){celebrarLuego();celebrar()}}};
   const area=h('textarea',{maxlength:600,rows:2,placeholder:'Altura, aroma, insectos que la visitan…',onchange:guarda('obs')});area.value=f.obs||'';
   const amb=h('select',{onchange:guarda('amb')},h('option',{value:''},'Elegir'),AMBIENTES.map(a=>h('option',{value:a,selected:f.amb===a},a))),otras=p?mias(p.id):[];
   pintarEstado();
@@ -467,8 +469,8 @@ function resultado(f,r){
   panel('Identificación dudosa',foto,h('p',{},otra>.4?'Quizá no figure en la enciclopedia. Las más parecidas:':'Compará tu foto con estas descripciones.'),lista(cs.slice(0,4)),h('div',{class:'par'},boton('Otra foto',pedirFoto,'','camara'),boton('Ninguna coincide',()=>misterio(f),'claro')));
 }
 async function guardarSeguro(f){try{await guardarFoto(f);return true}catch(e){console.error(e);avisar('No hay espacio para guardar. Pedile ayuda a un adulto.');return false}}
-async function pegar(f,p){Sonido.preparar();const nueva=!mias(p.id).length;f.planta=p.id;if(!await guardarSeguro(f))return;porCelebrar.push(...revisarInsignias());alCerrar=null;turno++;recien=f.id;noticia=()=>avisar(nueva?`Especie nueva. Llevás ${encontradas()}.`:'Hallazgo agregado');hoja.close();ir('album/'+f.id)}
-async function misterio(f){Sonido.preparar();f.planta=null;if(!await guardarSeguro(f))return;porCelebrar.push(...revisarInsignias());alCerrar=null;turno++;recien=f.id;noticia=()=>avisar('Guardada sin identificar');if(hoja.open)hoja.close();ir('album/'+f.id)}
+async function pegar(f,p){Sonido.preparar();const nueva=!mias(p.id).length;f.planta=p.id;if(!await guardarSeguro(f))return;celebrarLuego();alCerrar=null;turno++;recien=f.id;noticia=()=>avisar(nueva?`Especie nueva. Llevás ${encontradas()}.`:'Hallazgo agregado');hoja.close();ir('album/'+f.id)}
+async function misterio(f){Sonido.preparar();f.planta=null;if(!await guardarSeguro(f))return;celebrarLuego();alCerrar=null;turno++;recien=f.id;noticia=()=>avisar('Guardada sin identificar');if(hoja.open)hoja.close();ir('album/'+f.id)}
 $('#camara').addEventListener('change',llego);$('#galeria').addEventListener('change',llego);
 
 /* ---------- copias y ayuda ---------- */

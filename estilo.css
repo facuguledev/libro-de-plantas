@@ -349,3 +349,11 @@ button.foto{cursor:zoom-in}
 @keyframes aro{from{opacity:1;transform:scale(.9)}to{opacity:0;transform:scale(1.6)}}
 @keyframes salta{from{opacity:1;transform:rotate(var(--a)) translateY(-40px)}to{opacity:0;transform:rotate(var(--a)) translateY(-74px) scale(.4)}}
 @media(prefers-reduced-motion:reduce){.logro,.pinta,.aro,.doble i{animation:none}.logro.sale{transition:none}}
+/* dibujos de las insignias: a todo color al conseguirlas; antes, los mismos pero sin color */
+.parche img{display:block;width:100%;height:100%;border-radius:50%;filter:grayscale(1) sepia(.35) contrast(1.15) brightness(.88);opacity:.42}
+.parche{place-content:stretch;padding:4px;box-sizing:border-box}
+.ok .parche,.parche.pinta{padding:0;outline:0;box-shadow:0 0 0 3px var(--papel),0 0 0 6px var(--g)}
+.ok .parche img,.parche.pinta img{filter:none;opacity:1}
+.doble>.parche:first-child{padding:4px;box-shadow:none}.doble>.parche:first-child img{filter:grayscale(1) sepia(.35) contrast(1.15) brightness(.88);opacity:.42}
+.medallero .parche{width:clamp(52px,10.6dvh,92px);height:clamp(52px,10.6dvh,92px)}
+.medallero .insignias b{margin-top:clamp(5px,1dvh,9px)}
