@@ -124,6 +124,9 @@ const Sonido=(()=>{
       campana(c,s,.36,91,.34,2.2);campana(c,s,.36,84,.2,2.2);
       cuerdas(c,s,0,[60,67],.06,.05,.3,.2);cuerdas(c,s,.36,[48,60,64,67,72,76],.07,.05,.9,1.7,2.5,5);
       [96,91,88,96,100,103].forEach((n,i)=>campana(c,s,.72+i*.17,n,.12-.01*i,1.1))}},
+    /* 0 s baja la barra · 0,75 s la insignia toma color: la misma melodía, más corta */
+    insignia:{dura:3.2,pico:.7,f(c,s){aire(c,s,0,.5,400,1800,.12,.6);[67,72,76].forEach((n,i)=>campana(c,s,.3+i*.15,n,.14,.6));
+      campana(c,s,.75,79,.3,1.8);campana(c,s,.75,84,.3,1.8);cuerdas(c,s,.75,[60,64,67,72],.06,.04,.5,1.2,2.5,5);[88,91,96,100].forEach((n,i)=>campana(c,s,.9+i*.08,n,.12,1))}},
     hojas:{dura:.7,pico:.2,f(c,s){for(const t of[0,.08])aire(c,c.destination,t,.22,1400,4200,.3,.35);[72,77,81,84].forEach((n,i)=>campana(c,s,.03+i*.06,n,.12,.5))}}
   };
   /* cada parte se arma entera de antemano y con volumen parejo: durante la escena solo hay que reproducirla */
@@ -141,5 +144,5 @@ const Sonido=(()=>{
     armar:seguro(armar),
     /** Los teléfonos solo dejan sonar si se prepara dentro de un toque. */
     preparar:seguro(()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ctx??=new C();if(ctx.state!=='running')ctx.resume()?.catch?.(()=>{});armar()}),
-    apertura:seguro(()=>tocar('apertura',.1)),hojas:seguro(()=>tocar('hojas',0,true)),vuelo:seguro(()=>tocar('vuelo',.5)),pegar:seguro(()=>tocar('pegar',.12)),callar:seguro(callar)};
+    apertura:seguro(()=>tocar('apertura',.1)),hojas:seguro(()=>tocar('hojas',0,true)),vuelo:seguro(()=>tocar('vuelo',.5)),pegar:seguro(()=>tocar('pegar',.12)),insignia:seguro(()=>tocar('insignia',.6)),callar:seguro(callar)};
 })();

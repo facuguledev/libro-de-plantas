@@ -117,7 +117,7 @@ i,.cient{font-family:Italica,Georgia,serif;font-style:italic}
 .parche{display:grid;place-content:center;width:88px;height:88px;border-radius:50%;border:2px dashed var(--tan);color:var(--tan)}
 .parche .sil{width:54px;height:54px}
 .insignias .ok{color:var(--tinta)}
-.ok .parche{background:var(--g);color:var(--t);border:0;box-shadow:0 0 0 4px var(--g);outline:2px dashed var(--papel);outline-offset:-5px}
+.ok .parche,.parche.pinta{background:var(--g);color:var(--t);border:0;box-shadow:0 0 0 4px var(--g);outline:2px dashed var(--papel);outline-offset:-5px}
 /* paneles */
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:600px;height:95dvh;max-height:95dvh;border-radius:14px 14px 0 0;background:var(--papel);color:var(--tinta);overflow:hidden auto;overscroll-behavior:contain}
 dialog::backdrop{background:#2e1d12cc}
@@ -332,3 +332,20 @@ button.foto{cursor:zoom-in}
 @keyframes barrer{to{transform:translateX(75%)}}
 /* recordatorio de copia en la portada */
 .portada>.pendiente{color:var(--polen);font-weight:700}
+/* insignia conseguida: baja una barra y el parche pasa de gris a color */
+.logro{position:fixed;inset:0 0 auto;z-index:30;box-sizing:border-box;width:100%;max-width:600px;height:auto;margin:0 auto;border:0;border-bottom:5px solid var(--polen);padding:calc(16px + env(safe-area-inset-top)) 18px 16px;background:var(--papel);color:var(--tinta);display:flex;align-items:center;gap:20px;overflow:hidden;border-radius:0 0 16px 16px;box-shadow:0 8px 30px #1c120699;cursor:pointer;animation:bajar .5s cubic-bezier(.2,1.2,.4,1) backwards}
+.logro p{margin:0;font:700 1.45rem/1.1 Cartel,sans-serif}
+.logro b{display:block;margin-top:6px;font-size:1.15rem}.logro small{font-size:1rem;color:var(--gris)}
+.logro.sale{transform:translateY(-110%);transition:transform .28s ease-in}
+.doble{position:relative;display:grid;flex:none}.doble>.parche{grid-area:1/1}
+.doble>.parche:first-child{background:none;color:var(--tan);border:2px dashed var(--tan);box-shadow:none;outline:0}
+.pinta{clip-path:circle(80%);animation:pintar .7s .75s ease-out backwards,latir .7s .75s ease-out backwards}
+.aro{position:absolute;inset:0;border-radius:50%;border:4px solid var(--polen);opacity:0;animation:aro .8s .85s ease-out}
+.doble i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--polen);opacity:0;animation:salta .8s .95s ease-out}
+.nueva .va{color:var(--corteza)}
+@keyframes bajar{from{transform:translateY(-110%)}}
+@keyframes pintar{from{clip-path:circle(0)}}
+@keyframes latir{0%{transform:scale(.8) rotate(-25deg)}55%{transform:scale(1.14) rotate(6deg)}}
+@keyframes aro{from{opacity:1;transform:scale(.9)}to{opacity:0;transform:scale(1.6)}}
+@keyframes salta{from{opacity:1;transform:rotate(var(--a)) translateY(-40px)}to{opacity:0;transform:rotate(var(--a)) translateY(-74px) scale(.4)}}
+@media(prefers-reduced-motion:reduce){.logro,.pinta,.aro,.doble i{animation:none}.logro.sale{transition:none}}
