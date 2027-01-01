@@ -43,13 +43,16 @@ const INSIGNIAS=[
   ['Flora nativa','trepadora','nativa',10,'10 nativas de Buenos Aires',()=>especies(p=>p.ori==='N')],
   ['Etiqueta completa','arbusto','etiqueta',5,'5 hojas de herbario completas',()=>fotos.filter(f=>f.nota&&f.amb&&f.obs).length],
   ['Cinco ambientes','arbol','ambientes',5,'5 ambientes distintos',()=>new Set(fotos.map(f=>f.amb).filter(Boolean)).size]];
-/* Una insignia ganada queda anotada con su fecha y no se pierde, aunque después se borre la planta. vista: ya la miró en su pantalla */
+/* Insignias que tiene ahora: se ganan y se pierden según las plantas que haya. avisada: ya bajó la barra; vista: ya la miró en su pantalla */
 let logros={};try{const x=JSON.parse(guardado.leer('insignias','{}'));if(x&&typeof x==='object')logros=x}catch{}
 const ganadas=()=>INSIGNIAS.filter(i=>logros[i[0]]).map(i=>i[0]);
 const anotarLogros=()=>guardado.poner('insignias',JSON.stringify(logros));
-/** Anota las que se acaban de cumplir y las devuelve. */
-function revisarInsignias(vista=0){const n=INSIGNIAS.filter(i=>!logros[i[0]]&&i[5]()>=i[3]);for(const i of n)logros[i[0]]={fecha:Date.now(),vista};if(n.length)anotarLogros();return n}
-function sumarLogros(x){if(!x||typeof x!=='object')return;for(const[t]of INSIGNIAS){const f=+x[t]?.fecha;if(f>0&&!logros[t])logros[t]={fecha:f,vista:1}}anotarLogros()}
+/** Pone al día las insignias y devuelve las que cambiaron: [insignia, perdida]. */
+function revisarInsignias(callada=false){
+  const cambios=[];for(const i of INSIGNIAS){const t=i[0],ok=i[5]()>=i[3];
+    if(ok&&!logros[t]){logros[t]={fecha:Date.now(),vista:+callada,avisada:+callada};cambios.push([i,false])}else if(!ok&&logros[t]){delete logros[t];cambios.push([i,true])}}
+  if(cambios.length)anotarLogros();return callada?[]:cambios;
+}
 /** Fecha como en las etiquetas de herbario: 30 DIC 2026 */
 const fechaH=t=>{const d=new Date(t);return `${d.getDate()} ${'ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ')[d.getMonth()]} ${d.getFullYear()}`};
 const nro=(n,c=3)=>String(n).padStart(c,'0');
@@ -267,14 +270,19 @@ const parche=(d,x='')=>h('span',{class:'parche'+x},h('img',{src:`iconos/insignia
 const parcheNuevo=d=>h('span',{class:'doble'},parche(d),parche(d,' pinta'),h('span',{class:'aro'}),[...Array(8).keys()].map(i=>h('i',{style:`--a:${i*45}deg`})));
 /* insignias que esperan su momento: la barra baja de a una, cuando terminó la escena del álbum */
 let porCelebrar=[],celebrando=null;
-function celebrarLuego(){for(const i of revisarInsignias()){porCelebrar.push(i);new Image().src=`iconos/insignia-${i[2]}.svg`}}
-const celebrar=()=>celebrando??=(async()=>{while(porCelebrar.length)await mostrarInsignia(porCelebrar.shift())})().finally(()=>celebrando=null);
-function mostrarInsignia([t,c,d,,que]){
+function celebrarLuego(){
+  for(const[i,perdida]of revisarInsignias()){const n=porCelebrar.findIndex(x=>x[0]===i);if(n>=0){porCelebrar.splice(n,1);continue}porCelebrar.push([i,perdida]);new Image().src=`iconos/insignia-${i[2]}.svg`}
+}
+/** Al abrir: avisa lo que cambió y lo que quedó sin anunciar, por ejemplo si se cerró la app en plena escena. */
+function insigniasAlAbrir(){celebrarLuego();for(const i of INSIGNIAS)if(logros[i[0]]&&!logros[i[0]].avisada&&!porCelebrar.some(x=>x[0]===i))porCelebrar.push([i,false]);setTimeout(celebrar,1200)}
+const celebrar=()=>celebrando??=(async()=>{while(porCelebrar.length)await mostrarInsignia(...porCelebrar.shift())})().finally(()=>celebrando=null);
+function mostrarInsignia([t,c,d,meta,que,va],perdida=false){
+  if(!perdida&&logros[t]){logros[t].avisada=1;anotarLogros()}
   return new Promise(ok=>{
-    const barra=h('div',{class:'logro c-'+c,role:'status',popover:'manual'},parcheNuevo(d),h('div',{},h('p',{},'¡Insignia conseguida!'),h('b',{},t),h('small',{},que)));
+    const barra=h('div',{class:'logro c-'+c+(perdida?' perdida':''),role:'status',popover:'manual'},parcheNuevo(d),h('div',{},h('p',{},perdida?'Insignia perdida':'¡Insignia conseguida!'),h('b',{},t),h('small',{},perdida?`${que}: ahora llevás ${va()}`:que)));
     let listo=false;const fin=()=>{if(listo)return;listo=true;barra.classList.add('sale');setTimeout(()=>{barra.remove();ok()},calmo.matches?0:280)};
     barra.addEventListener('click',fin);(hoja.open?hoja:document.body).append(barra);try{barra.showPopover?.()}catch{}
-    Sonido.preparar();Sonido.insignia();navigator.vibrate?.([0,750,30,60,30]);setTimeout(fin,4200);
+    Sonido.preparar();Sonido[perdida?'pierde':'insignia']();navigator.vibrate?.(perdida?[0,900,60]:[0,750,30,60,30]);setTimeout(fin,4200);
   });
 }
 /** El álbum solo muestra sus fotos; a la información se va por este enlace. */
@@ -334,7 +342,7 @@ function verGuia(){
 function opciones(f){
   const p=POR[f.planta];
   panel('Hallazgo '+nroH(f),boton(p?'Es otra planta: elegirla':'Elegir la planta en la lista',()=>elegir(f)),
-    boton('Borrar este hallazgo',()=>panel('¿Borrar el hallazgo?',h('img',{class:'grande',src:urlDe(f),alt:''}),h('p',{},'Se pierden la foto y las notas. No se puede deshacer.'),boton('Conservarlo',()=>hoja.close()),boton('Borrar definitivamente',async()=>{await borrarFoto(f);alCerrar=null;hoja.close();history.replaceState(null,'','#album/p'+pos);pintar();avisar('Hallazgo borrado')},'no')),'no'));
+    boton('Borrar este hallazgo',()=>panel('¿Borrar el hallazgo?',h('img',{class:'grande',src:urlDe(f),alt:''}),h('p',{},'Se pierden la foto y las notas. No se puede deshacer.'),boton('Conservarlo',()=>hoja.close()),boton('Borrar definitivamente',async()=>{await borrarFoto(f);alCerrar=null;hoja.close();history.replaceState(null,'','#album/p'+pos);pintar();avisar('Hallazgo borrado');celebrarLuego();celebrar()},'no')),'no'));
 }
 function elegir(f){
   const l=h('div'),b=q=>l.replaceChildren(...buscarPlantas(q).slice(0,60).map(p=>h('button',{class:'fila',onclick:()=>pegar(f,p)},h('span',{class:'numero c-'+p.cap},nro(p.n)),h('span',{},h('b',{},p.nom),h('small',{},h('i',{},p.cien)),porOtro(p,q)&&h('small',{class:'otro'},`También se llama ${porOtro(p,q)}`)))));b('');
@@ -485,7 +493,7 @@ function recordarCopia(){
     boton('Guardar una copia',exportar,'si'),boton('Más tarde',()=>hoja.close(),'claro'));
 }
 async function exportar(){
-  const partes=[`{"libro":1,"nombre":${JSON.stringify(guardado.leer('nombre'))},"insignias":${JSON.stringify(logros)},"fotos":[`];
+  const partes=[`{"libro":1,"nombre":${JSON.stringify(guardado.leer('nombre'))},"fotos":[`];
   for(const[i,f]of fotos.entries())partes.push((i?',':'')+JSON.stringify({...f,datos:await b64(f.datos)}));
   partes.push(']}');const n=`expedicion-${new Date().toISOString().slice(0,10)}.json`,a=new File(partes,n,{type:'application/json'});
   if(navigator.canShare?.({files:[a]})){try{await navigator.share({files:[a]});copiaHecha();hoja.close();if(!location.hash)pintar();return avisar('Copia guardada')}catch(e){if(e.name==='AbortError')return}}
@@ -499,7 +507,7 @@ $('#copia').addEventListener('change',async e=>{
     for(const f of d.fotos){if(typeof f.datos!=='string'||typeof f.id!=='string'||fotos.some(x=>x.id===f.id))continue;
       await guardarFoto({id:f.id,planta:POR[f.planta]?f.planta:null,fecha:+f.fecha||Date.now(),nota:String(f.nota||'').slice(0,60),obs:String(f.obs||'').slice(0,600),amb:AMBIENTES.includes(f.amb)?f.amb:'',datos:Uint8Array.from(atob(f.datos),c=>c.charCodeAt(0)).buffer});n++}
     for(const k of['nombre'])if(!guardado.leer(k)&&d[k])guardado.poner(k,String(d[k]).slice(0,30));
-    sumarLogros(d.insignias);revisarInsignias(1);copiaHecha();hoja.close();pintar();avisar(n===1?"Listo: 1 foto recuperada":`Listo: ${n} fotos recuperadas`)}
+    revisarInsignias(true);copiaHecha();hoja.close();pintar();avisar(n===1?"Listo: 1 foto recuperada":`Listo: ${n} fotos recuperadas`)}
   catch(err){console.error(err);avisar('Ese archivo no es una copia del cuaderno')}
 });
 let bajada={hecho:0,total:0,error:false};
@@ -528,4 +536,4 @@ async function sinInternet(){
 }
 
 addEventListener('keydown',e=>{if(hoja.open||!act||e.target.matches('input,textarea'))return;if(e.key==='ArrowRight')hojear(1);if(e.key==='ArrowLeft')hojear(-1)});
-(async()=>{try{await abrirBD()}catch(e){console.error(e);avisar('Este navegador no permite guardar fotos (¿modo incógnito?)')}revisarInsignias(guardado.leer('insignias')?0:1);pintar();if(fotos.length)navigator.storage?.persist?.().catch(()=>{});sinInternet()})();
+(async()=>{let bien=true;try{await abrirBD()}catch(e){bien=false;console.error(e);avisar('Este navegador no permite guardar fotos (¿modo incógnito?)')}if(bien)insigniasAlAbrir();pintar();if(fotos.length)navigator.storage?.persist?.().catch(()=>{});sinInternet()})();

@@ -357,3 +357,11 @@ button.foto{cursor:zoom-in}
 .doble>.parche:first-child{padding:4px;box-shadow:none}.doble>.parche:first-child img{filter:grayscale(1) sepia(.35) contrast(1.15) brightness(.88);opacity:.42}
 .medallero .parche{width:clamp(52px,10.6dvh,92px);height:clamp(52px,10.6dvh,92px)}
 .medallero .insignias b{margin-top:clamp(5px,1dvh,9px)}
+/* insignia perdida: el camino contrario, el color se desvanece y queda el dibujo gris */
+.perdida{border-bottom-color:var(--tan)}
+.perdida .pinta{opacity:0;animation:despintar 1.5s .8s ease-in-out backwards}
+.perdida .aro{display:none}.perdida .doble i{background:var(--g);animation:cae 1.2s calc(1s + var(--n,0s)) ease-in}
+.perdida .doble i:nth-of-type(3n){--n:.25s}.perdida .doble i:nth-of-type(3n+1){--n:.45s}
+@keyframes despintar{0%{opacity:1;filter:none;transform:none}45%{opacity:.85;filter:grayscale(.6);transform:scale(1.04)}100%{opacity:0;filter:grayscale(1) blur(3px);transform:scale(.9)}}
+@keyframes cae{from{opacity:.9;transform:rotate(var(--a)) translateY(-26px) rotate(calc(var(--a)*-1))}to{opacity:0;transform:rotate(var(--a)) translateY(-34px) rotate(calc(var(--a)*-1)) translateY(44px) scale(.5)}}
+@media(prefers-reduced-motion:reduce){.perdida .pinta,.perdida .doble i{animation:none}}
